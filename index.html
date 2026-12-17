@@ -27,6 +27,7 @@ nav button.on{background:var(--p);color:#fff;border-color:var(--p);font-weight:7
 main{padding:20px;max-width:1300px;margin:0 auto 24px;border:3px solid var(--p);border-top:0;border-radius:0 0 14px 14px;background:#fafcfb}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
 .card h2{margin:0 0 12px;font-size:17px;color:var(--p2)}
+.opts label.f.off{opacity:.42}.opts label.f.off select{cursor:not-allowed;background:#eef1f0}html.dark .opts label.f.off select{background:#182022}
 /* أقسام التبويب: تباعد أوسع ولون مميِّز لكل قسم */
 @media screen{
 main>.card{--ac:#0f6b5c;margin-bottom:38px;padding-top:0;border-color:color-mix(in srgb,var(--ac) 35%,var(--line));border-top:5px solid var(--ac);box-shadow:0 3px 12px color-mix(in srgb,var(--ac) 14%,transparent);overflow:hidden}
@@ -806,7 +807,7 @@ const DOCFN={statement:dStatement,door:dDoor,labels:dLabels,roll:dRoll,delivery:
 const LAND=new Set();
 const FILT={com:['door','labels','roll','delivery'],grade:['seats','labels','delivery'],order:['labels','roll','delivery']};
 function rPrint(){
-  const show=k=>FILT[k].includes(P.doc)?'':'hidden';
+  const show=k=>FILT[k].includes(P.doc)?'':'data-off';
   $('main').innerHTML=`<div class="print-wrap">
   <div class="card opts noprint"><h2>المطبوعات</h2>
    <label class="f">النموذج<select onchange="P.doc=this.value;rPrint()">${docOptions()}</select></label>
@@ -818,6 +819,8 @@ function rPrint(){
    <button class="btn" style="width:100%;margin-top:6px" onclick="window.print()">طباعة / حفظ PDF</button>
    <p class="hint" style="margin-top:10px">${P.doc==='labels'?'للملصقات: في نافذة الطباعة اختر المقياس 100% والهوامش «بلا»، واختر حجم الورق نفسه، وجرّب أولاً على ورقة عادية.':'الورق A4. في نافذة الطباعة ألغِ «الرؤوس والتذييلات».'}</p>
   </div><div id="sheets"></div></div>`;
+  // عناصر التصفية غير المرتبطة بالنموذج المختار تبقى ظاهرة لكنها معطّلة
+  document.querySelectorAll('.opts label.f[data-off]').forEach(l=>{l.classList.add('off');l.title='لا ينطبق على هذا النموذج';l.querySelectorAll('select,input').forEach(x=>x.disabled=true)});
   if(P.doc==='labels'&&S.label.mode==='prod')fillProds();
   rSheets();
 }
@@ -1611,15 +1614,13 @@ FILT.grade.push('minutes');
 Object.assign(P,{day:'',stage:'',mtype:'m1',student:''});
 const MT={m1:'تعهد طالب (تأخر 15 دقيقة فأقل)',m2:'محضر تأخر طالب (أكثر من 15 دقيقة)',m3:'محضر غياب طالب عن الاختبار',m4:'محضر مخالفة الأنظمة والتعليمات',m5:'محضر غش',m6:'دليل التعامل مع حالات الغش'};
 function extraOpts(){
-  const has=(a)=>a.includes(P.doc);let h='';
-  if(has(['daily','delivery','receive','openclose','minutes','absent']))
-    h+=`<label class="f">اليوم<select onchange="P.day=this.value;rSheets()">${P.doc==='delivery'||P.doc==='minutes'||P.doc==='openclose'?`<option value="">بدون تحديد يوم (نموذج فارغ)</option><option value="all" ${P.day==='all'?'selected':''}>كل الأيام</option>`:'<option value="">كل الأيام</option>'}${S.days.map(d=>`<option value="${d.id}" ${P.day===d.id?'selected':''}>${esc(dayLbl(d))}</option>`).join('')}</select></label>`;
-  if(has(['cycle','covers','absent']))
-    h+=`<label class="f">المرحلة<select onchange="P.stage=this.value;rSheets()"><option value="">الكل</option>${['p','m'].map(k=>`<option value="${k}" ${P.stage===k?'selected':''}>${STN[k]}</option>`).join('')}</select></label>`;
-  if(P.doc==='minutes'){
+  const has=(a)=>a.includes(P.doc),off=on=>on?'':'data-off';let h='';
+    h+=`<label class="f" ${off(has(['daily','delivery','receive','openclose','minutes','absent']))}>اليوم<select onchange="P.day=this.value;rSheets()">${P.doc==='delivery'||P.doc==='minutes'||P.doc==='openclose'?`<option value="">بدون تحديد يوم (نموذج فارغ)</option><option value="all" ${P.day==='all'?'selected':''}>كل الأيام</option>`:'<option value="">كل الأيام</option>'}${S.days.map(d=>`<option value="${d.id}" ${P.day===d.id?'selected':''}>${esc(dayLbl(d))}</option>`).join('')}</select></label>`;
+    h+=`<label class="f" ${off(has(['cycle','covers','absent']))}>المرحلة<select onchange="P.stage=this.value;rSheets()"><option value="">الكل</option>${['p','m'].map(k=>`<option value="${k}" ${P.stage===k?'selected':''}>${STN[k]}</option>`).join('')}</select></label>`;
+  {const mOff=off(P.doc==='minutes');
     const list=S.students.filter(s=>!P.grade||s.gradeId===P.grade).sort(cmp);
-    h+=`<label class="f">نوع المحضر<select onchange="P.mtype=this.value;rSheets()">${Object.entries(MT).map(([k,v])=>`<option value="${k}" ${P.mtype===k?'selected':''}>${v}</option>`).join('')}</select></label>
-     <label class="f">الطالب<select onchange="P.student=this.value;rSheets()"><option value="">بدون (نموذج فارغ / كل الغائبين في محضر الغياب)</option>${list.map(s=>`<option value="${s.id}" ${P.student===s.id?'selected':''}>${s.seat??''} — ${esc(s.name)}</option>`).join('')}</select></label>`;
+    h+=`<label class="f" ${mOff}>نوع المحضر<select onchange="P.mtype=this.value;rSheets()">${Object.entries(MT).map(([k,v])=>`<option value="${k}" ${P.mtype===k?'selected':''}>${v}</option>`).join('')}</select></label>
+     <label class="f" ${mOff}>الطالب<select onchange="P.student=this.value;rSheets()"><option value="">بدون (نموذج فارغ / كل الغائبين في محضر الغياب)</option>${list.map(s=>`<option value="${s.id}" ${P.student===s.id?'selected':''}>${s.seat??''} — ${esc(s.name)}</option>`).join('')}</select></label>`;
   }
   return h;
 }
@@ -1842,7 +1843,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.12';
+const APP_VERSION='1.0.13';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
