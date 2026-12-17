@@ -269,9 +269,10 @@ function render(){
 /* ================= ١. بيانات المدرسة ================= */
 function rSettings(){
   const f=(k,l)=>`<label class="f">${l}<input value="${esc(S.school[k])}" onchange="S.school.${k}=this.value;save()"></label>`;
+  const LN=typeof licName==='function'&&licName();
   $('main').innerHTML=`
   <div class="card"><h2>بيانات المدرسة والاختبار</h2><p class="hint">تظهر هذه البيانات في ترويسة جميع المطبوعات.</p>
-   <div class="grid">${f('region','إدارة التعليم')}${f('name','اسم المدرسة')}<label class="f">نوع المدرسة<select onchange="S.school.gender=this.value;render()">${['بنين','بنات'].map(x=>`<option ${x===S.school.gender?'selected':''}>${x}</option>`).join('')}</select></label>${f('principal',G('مدير المدرسة','مديرة المدرسة'))}${f('deputy',G('وكيل المدرسة','وكيلة المدرسة'))}${f('examTitle','مسمى الاختبار')}${f('term','الفصل الدراسي')}${f('year','العام الدراسي (هـ)')}</div></div>
+   <div class="grid">${f('region','إدارة التعليم')}${LN?`<label class="f">اسم المدرسة 🔒<input value="${esc(LN)}" readonly title="اسم المدرسة مسجَّل في الاشتراك، ولا يُعدَّل إلا من إدارة المنصة" style="opacity:.75;cursor:not-allowed"></label>`:f('name','اسم المدرسة')}<label class="f">نوع المدرسة<select onchange="S.school.gender=this.value;render()">${['بنين','بنات'].map(x=>`<option ${x===S.school.gender?'selected':''}>${x}</option>`).join('')}</select></label>${f('principal',G('مدير المدرسة','مديرة المدرسة'))}${f('deputy',G('وكيل المدرسة','وكيلة المدرسة'))}${f('examTitle','مسمى الاختبار')}${f('term','الفصل الدراسي')}${f('year','العام الدراسي (هـ)')}</div></div>
   <div class="card"><h2>استيراد بيانات الطلاب من ملف إكسل</h2>
    <p class="hint">${TPL_HINT} عند الرفع تكتب اختصار كل صف يدوياً في نافذة الاستيراد (ويمكن تعديله لاحقاً من الجدول أدناه).</p>
    <div class="bar"><button class="btn sec" onclick="dlTemplate()">تنزيل قالب أسماء الطلاب</button><button class="btn" title="ملف الطلاب المصدَّر من نظام نور؛ تُسجَّل الصفوف وأعداد طلابها تلقائياً من رقم الصف" onclick="NOORF=true;$('imf0').click()">⬆ تحميل من نور</button><button class="btn sec" onclick="NOORF=false;$('imf0').click()">اختيار ملف الطلاب (القالب)</button><button class="btn sec" onclick="pasteDlg()">لصق من Excel</button><button class="btn sec" onclick="studentDlg()">إضافة طالب</button><input id="imf0" type="file" accept=".xlsx,.xls,.csv,.txt,.htm,.html" hidden onchange="importFile(this.files[0]);this.value=''">
@@ -1794,7 +1795,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.3';
+const APP_VERSION='1.0.4';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
@@ -1901,8 +1902,11 @@ async function licCheck(l){
 function licStore(l,r){
   const c=r.cur||{},n={code:l.code,mno:c.mno||l.mno,email:c.email||l.email,mobile:c.mobile||l.mobile,school:c.school||l.school||'',expires:r.L.expires||'',lastOk:Date.now(),rid:l.rid||(licGet()||{}).rid||''};
   const ch=!!l.lastOk&&(n.mno!==l.mno||n.email!==l.email||n.mobile!==l.mobile||n.school!==(l.school||''));
-  localStorage.setItem(LKEY,JSON.stringify(n));return ch;
+  localStorage.setItem(LKEY,JSON.stringify(n));if(n.school&&S.school.name!==n.school)render();return ch;
 }
+// اسم المدرسة المعتمد في الاشتراك (إن وُجد): يُفرض على بيانات المدرسة ولا يُعدَّل إلا من لوحة المدير
+function licName(){const l=GATED&&licGet();return l&&l.code&&l.school||''}
+{const _render=render;render=function(){const n=licName();if(n&&S.school&&S.school.name!==n)S.school.name=n;_render()}}
 function licBadge(){const b=$('licb'),l=licGet();b.hidden=!GATED||!l||!l.code;if(l)b.textContent='الاشتراك حتى '+(l.expires||'—')}
 function licInfo(){const l=licGet();if(!l)return;if(confirm(`المدرسة: ${l.school||'—'}\nالرقم الوزاري: ${l.mno}\nالبريد الإلكتروني: ${l.email}\nالجوال: ${l.mobile}\nالاشتراك سارٍ حتى: ${l.expires||'—'}\nآخر تحقق: ${new Date(l.lastOk).toLocaleString('ar-SA-u-ca-gregory-nu-latn')}\n\nهل تريد إدخال كود تفعيل آخر؟`))licScreen('',true)}
 let licDone=()=>{};
@@ -1913,7 +1917,7 @@ function licScreen(msg,canClose){
    <label class="f"><span>الرقم الوزاري للمدرسة <b class="bad">*</b></span><input id="licM" ${LK} inputmode="numeric" autocomplete="off" value="${v('mno')}"></label>
    <label class="f"><span>البريد الإلكتروني <b class="bad">*</b></span><input id="licE" ${LK} type="email" autocomplete="off" value="${v('email')}"></label>
    <label class="f"><span>رقم الجوال (يبدأ بـ 05) <b class="bad">*</b></span><input id="licP" ${LK} inputmode="numeric" maxlength="10" placeholder="05XXXXXXXX" autocomplete="off" value="${v('mobile')}"></label>
-   <label class="f">اسم المدرسة (اختياري، يظهر في طلب التفعيل)<input id="licS" ${LK} style="letter-spacing:0;direction:rtl;font-size:15px" value="${v('school')}"></label>
+   <label class="f"><span>اسم المدرسة (يُعتمد في ترويسة المطبوعات) <b class="bad">*</b></span><input id="licS" ${LK} style="letter-spacing:0;direction:rtl;font-size:15px" value="${v('school')}"></label>
    <div class="bar" style="justify-content:center;margin:6px 0 2px">${FB.projectId?`<button class="btn" id="licSend" onclick="licSend()">${l.rid?'التحقق من اعتماد الطلب':'إرسال طلب التسجيل'}</button>`:`<button class="btn sec" onclick="licRequest()">نسخ طلب التفعيل لإرساله لإدارة المنصة</button>`}</div>
    ${FB.projectId&&l.rid&&!l.code?'<p class="hint" style="margin:0 0 6px">طلبك مُرسَل وبانتظار اعتماد إدارة المنصة. تُفعَّل المنصة هنا تلقائياً بعد الاعتماد، أو أدخل الكود إن وصلك.</p>':''}
    <label class="f">كود التفعيل (يُملأ تلقائياً بعد الاعتماد)<input id="licIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" value="${canClose?'':v('code')}" onkeydown="if(event.key==='Enter')licSubmit()"></label>
@@ -1944,6 +1948,7 @@ async function licPoll(silent){
 // يقرأ الحقول ويتحقق منها؛ يعيد null مع رسالة عند النقص
 function licFields(){
   const f={mno:dig($('licM').value),email:mail($('licE').value),mobile:dig($('licP').value),school:$('licS').value.trim()},E=t=>{$('licErr').textContent=t;return null};
+  if(f.school.length<3)return E('أدخل اسم المدرسة.');
   if(f.mno.length<3)return E('أدخل الرقم الوزاري للمدرسة.');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email))return E('أدخل بريداً إلكترونياً صحيحاً.');
   if(!/^05\d{8}$/.test(f.mobile))return E('رقم الجوال يتكون من 10 أرقام ويبدأ بـ 05.');
