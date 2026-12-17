@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة تحكم منصة أعمال الاختبارات</title>
+<style>
+:root{--p:#0f6b5c;--p2:#0b5247;--bg:#f3f5f4;--line:#d9dfdc;--mut:#6a7772;--warn:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,"Geeza Pro",Arial,sans-serif;background:var(--bg);color:#1c2421;font-size:15px}
+header{background:var(--p);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header h1{margin:0;font-size:20px}
+header button{font:inherit;font-size:13px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;border-radius:20px;padding:5px 13px;cursor:pointer}
+main{max-width:1250px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:18px}
+.card h2{margin:0 0 10px;font-size:17px;color:var(--p2)}
+.hint{color:var(--mut);font-size:13px;margin:4px 0 12px;line-height:1.8}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+input,select{font:inherit;padding:7px 9px;border:1px solid #c5cdc9;border-radius:6px;background:#fff}
+.btn{font:inherit;border:1px solid var(--p);background:var(--p);color:#fff;padding:7px 14px;border-radius:6px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.sec{background:#fff;color:var(--p)}.btn.dan{background:#fff;color:var(--warn);border-color:#e3b5b1}.btn.sm{padding:3px 9px;font-size:13px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}th{background:#eef3f1;font-size:13px;white-space:nowrap}
+td.r{text-align:right;min-width:190px}td.l{direction:ltr;font-size:13.5px;white-space:nowrap}td.code{direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;white-space:nowrap}
+td input{width:100%}
+.st{font-weight:700}.st.ok{color:var(--p)}.st.off,.st.exp{color:var(--warn)}
+.pill{display:inline-block;background:#f5b301;color:#1c2421;border-radius:20px;padding:1px 10px;font-size:13px;font-weight:700}
+.pill.z{background:#e9f3f0;color:var(--p2)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1c2421;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:9;max-width:90vw}
+#login{max-width:420px;margin:60px auto}#login input{width:100%;direction:ltr;text-align:center}
+.err{color:var(--warn);font-weight:700;min-height:1.5em}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>لوحة تحكم منصة أعمال الاختبارات</h1><div id="who" hidden><span id="whoMail" style="font-size:13px;opacity:.85"></span> <button onclick="loadAll()">↻ تحديث</button> <button onclick="logout()">خروج</button></div></header>
+<main>
+<div class="card" id="login">
+ <h2>دخول مدير المنصة</h2>
+ <label class="f">البريد الإلكتروني<input id="lMail" type="email" autocomplete="username"></label>
+ <label class="f" style="margin-top:8px">كلمة المرور<input id="lPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></label>
+ <div class="err" id="lErr"></div>
+ <button class="btn" id="lGo" onclick="login()">دخول</button>
+</div>
+
+<div id="app" hidden>
+<div class="card"><h2>طلبات التسجيل الواردة <span class="pill z" id="rqN">0</span></h2>
+ <p class="hint">كل مدرسة تسجّل في المنصة يظهر طلبها هنا ببياناتها كما كتبتها. حدّد المدة واضغط «اعتماد وإصدار الكود»: يعمل الكود فوراً، وتتفعّل المنصة عند المدرسة تلقائياً دون أن ترسل لها شيئاً.</p>
+ <div id="reqs"></div>
+</div>
+
+<div class="card"><h2>المدارس المشتركة <span class="pill z" id="scN">0</span></h2>
+ <p class="hint">التعديل هنا (البيانات، تاريخ الانتهاء، الإيقاف، الحذف) يسري فوراً، ويظهر عند المدرسة في تشغيلها التالي. المدرسة نفسها لا تستطيع تغيير بيانات تسجيلها.</p>
+ <div id="list"></div>
+ <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;color:var(--p2)">إضافة مدرسة يدوياً (لمن لم ترسل طلباً من المنصة)</summary>
+  <div class="bar">
+   <label class="f" style="flex:2;min-width:200px">اسم المدرسة<input id="nName"></label>
+   <label class="f">الرقم الوزاري *<input id="nMno" dir="ltr" inputmode="numeric" style="width:120px"></label>
+   <label class="f" style="flex:1;min-width:190px">البريد الإلكتروني *<input id="nEmail" dir="ltr" type="email"></label>
+   <label class="f">الجوال (05) *<input id="nMobile" dir="ltr" inputmode="numeric" maxlength="10" style="width:120px"></label>
+   <label class="f">المدة<select id="nDur"></select></label>
+   <button class="btn" onclick="addManual()">إصدار كود</button>
+  </div>
+ </details>
+</div>
+
+<div class="card"><h2>إصدار المنصة والتحديثات</h2>
+ <p class="hint">التحديثات تُرفع مع ملفات الموقع. عند رفع نسخة جديدة يظهر للمدارس «يوجد تحديث برقم كذا» فيضغطون «تحديث».</p>
+ <p>الإصدار المنشور الآن: <b id="vLive">…</b></p>
+</div>
+</div>
+</main>
+<div id="toast"></div>
+<script>
+// إعدادات مشروع Firebase (عامة بطبيعتها؛ الحماية في قواعد Firestore وتسجيل الدخول)
+const FB={projectId:'ekh-1-884fd',apiKey:'AIzaSyAJNooKDPwA2TNnfKe125GrRmWq43VFstQ'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>ymd(new Date());
+const addMonths=n=>{const d=new Date();d.setMonth(d.getMonth()+n);return ymd(d)};
+const DUR=[[3,'3 أشهر'],[6,'6 أشهر'],[12,'سنة'],[24,'سنتان']],durOpts=()=>DUR.map(([n,t])=>`<option value="${n}" ${n===12?'selected':''}>${t}</option>`).join('');
+
+/* ===== التشفير والبصمات: مطابقة تماماً لما في المنصة ===== */
+const licNorm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const dig=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');
+const mail=s=>String(s||'').trim().toLowerCase();
+const _sha=async t=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))),_hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
+const licId=async code=>_hex(await _sha('exams-lic3:'+licNorm(code)));
+const licBind=async l=>_hex(await _sha('exams-bind:'+licNorm(l.code)+'|'+dig(l.mno)+'|'+mail(l.email)+'|'+dig(l.mobile)));
+const licKeyOf=async code=>crypto.subtle.importKey('raw',await _sha('exams-data:'+licNorm(code)),'AES-GCM',false,['encrypt','decrypt']);
+async function licSeal(code,obj){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await licKeyOf(code),new TextEncoder().encode(JSON.stringify(obj))));return btoa(String.fromCharCode(...iv,...ct))}
+function newCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(16));return [...r].map((b,i)=>(i&&i%4===0?'-':'')+A[b%32]).join('')}
+const okMno=v=>v.length>=3,okMail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v),okMob=v=>/^05\d{8}$/.test(v);
+
+/* ===== الدخول (Firebase Auth عبر REST) ===== */
+let AU=null;   // {idToken,refreshToken,uid,email,exp}
+async function login(){
+  if(!FB.projectId){$('lErr').textContent='لم تُربط اللوحة بمشروع Firebase بعد.';return}
+  $('lGo').disabled=true;$('lErr').textContent='';
+  try{const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('lMail').value.trim(),password:$('lPass').value,returnSecureToken:true})});
+    const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'');
+    AU={idToken:j.idToken,refreshToken:j.refreshToken,uid:j.localId,email:j.email,exp:Date.now()+(+j.expiresIn-90)*1000};sessionStorage.setItem('exams-admin-rt',j.refreshToken);$('lPass').value='';await enter()}
+  catch(e){$('lErr').textContent=/INVALID|EMAIL_NOT_FOUND|PASSWORD/.test(e.message)?'البريد أو كلمة المرور غير صحيحة.':/TOO_MANY/.test(e.message)?'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.':'تعذر الدخول. تحقق من الإنترنت.'}
+  $('lGo').disabled=false;
+}
+async function refresh(rt){
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)});
+  const j=await r.json();if(!r.ok)throw new Error('auth');
+  AU={idToken:j.id_token,refreshToken:j.refresh_token,uid:j.user_id,email:(AU&&AU.email)||'',exp:Date.now()+(+j.expires_in-90)*1000};sessionStorage.setItem('exams-admin-rt',j.refresh_token);
+}
+function logout(){AU=null;sessionStorage.removeItem('exams-admin-rt');$('app').hidden=true;$('who').hidden=true;$('login').hidden=false}
+async function enter(){
+  $('login').hidden=true;$('app').hidden=false;$('who').hidden=false;$('whoMail').textContent=AU.email||'';
+  try{await loadAll()}catch(e){
+    if(e.message==='denied'){$('app').hidden=true;$('who').hidden=true;$('login').hidden=false;$('lErr').innerHTML='هذا الحساب ليس مدير المنصة في قواعد الحماية.<br><span style="font-weight:400;direction:ltr;display:inline-block">UID: '+esc(AU.uid)+'</span>'}
+    else toast('تعذر تحميل البيانات. تحقق من الإنترنت.')}
+}
+
+/* ===== Firestore عبر REST ===== */
+const cUrl=p=>`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/${p}`;
+const cEnc=o=>({fields:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,typeof v==='boolean'?{booleanValue:v}:{stringValue:String(v??'')}]))});
+const cDec=d=>Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,'booleanValue' in v?v.booleanValue:(v.stringValue??v.integerValue??'')]));
+async function api(method,path,body,q=''){
+  if(Date.now()>AU.exp)await refresh(AU.refreshToken);
+  const r=await fetch(cUrl(path)+q,{method,headers:{'Authorization':'Bearer '+AU.idToken,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(r.status===403)throw new Error('denied');if(!r.ok&&r.status!==404)throw new Error('net');
+  return r.status===404?null:r.json();
+}
+async function list(col){const out=[];let tok='';do{const j=await api('GET',col,null,'?pageSize=300'+(tok?'&pageToken='+tok:''));(j&&j.documents||[]).forEach(d=>out.push({id:d.name.split('/').pop(),...cDec(d)}));tok=j&&j.nextPageToken||''}while(tok);return out}
+const put=(path,obj)=>api('PATCH',path,cEnc(obj));
+const patch=(path,obj)=>api('PATCH',path,cEnc(obj),'?'+Object.keys(obj).map(k=>'updateMask.fieldPaths='+k).join('&'));
+
+/* ===== البيانات ===== */
+let REQ=[],SCH=[];
+async function loadAll(){
+  [REQ,SCH]=await Promise.all([list('requests'),list('schools')]);
+  REQ.sort((a,b)=>String(b.created).localeCompare(String(a.created)));SCH.sort((a,b)=>String(b.made).localeCompare(String(a.made)));render();
+}
+// ينشر ما تقرؤه المنصة: تاريخ الانتهاء والحالة وبصمة الربط والبيانات مشفّرة بمفتاح الكود
+async function publish(s){
+  await put('licenses/'+s.id,{expires:s.expires,active:!!s.active,bind:await licBind({code:s.code,mno:s.omno,email:s.oemail,mobile:s.omobile}),data:await licSeal(s.code,{school:s.name,mno:s.mno,email:s.email,mobile:s.mobile})});
+}
+async function issue(d,expires,rid){
+  const code=newCode(),id=await licId(code);
+  const s={id,name:d.name||'',mno:d.mno,email:d.email,mobile:d.mobile,omno:d.mno,oemail:d.email,omobile:d.mobile,expires,active:true,code,made:new Date().toISOString(),rid:rid||''};
+  const {id:_,...doc}=s;await put('schools/'+id,doc);await publish(s);SCH.unshift(s);return s;
+}
+async function busy(btn,fn){if(btn)btn.disabled=true;try{await fn()}catch(e){toast(e.message==='denied'?'لا صلاحية لهذا الحساب.':'تعذر التنفيذ. تحقق من الإنترنت ثم أعد المحاولة.')}if(btn)btn.disabled=false}
+function approve(i,btn){
+  const q=REQ[i],exp=addMonths(+$('rd'+i).value);
+  if(!okMno(q.mno)||!okMail(q.email)||!okMob(q.mobile)){toast('بيانات الطلب غير مكتملة — ارفضه أو أضف المدرسة يدوياً');return}
+  const old=SCH.find(s=>s.mno===q.mno);if(old&&!confirm('الرقم الوزاري '+q.mno+' مشترك سابقاً باسم «'+(old.name||'—')+'». إصدار كود إضافي له؟'))return;
+  busy(btn,async()=>{const s=await issue({name:q.school,mno:q.mno,email:q.email,mobile:q.mobile},exp,q.id);await patch('requests/'+q.id,{status:'approved',code:s.code});q.status='approved';q.code=s.code;render();toast('اعتُمد الطلب وصدر الكود — يتفعّل عند المدرسة تلقائياً')});
+}
+function reject(i,btn){if(!confirm('رفض طلب «'+(REQ[i].school||REQ[i].mno)+'»؟'))return;busy(btn,async()=>{await patch('requests/'+REQ[i].id,{status:'rejected'});REQ[i].status='rejected';render()})}
+function delReq(i,btn){busy(btn,async()=>{await api('DELETE','requests/'+REQ[i].id);REQ.splice(i,1);render()})}
+function addManual(){
+  const d={name:$('nName').value.trim(),mno:dig($('nMno').value),email:mail($('nEmail').value),mobile:dig($('nMobile').value)};
+  if(!okMno(d.mno)){toast('أدخل الرقم الوزاري');return}if(!okMail(d.email)){toast('أدخل بريداً إلكترونياً صحيحاً');return}if(!okMob(d.mobile)){toast('الجوال 10 أرقام ويبدأ بـ 05');return}
+  busy(null,async()=>{await issue(d,addMonths(+$('nDur').value));['nName','nMno','nEmail','nMobile'].forEach(i=>$(i).value='');render();toast('صدر الكود — انسخه وأرسله للمدرسة')});
+}
+// تعديل مدرسة مشتركة: يُحفظ ويُنشر فوراً
+function edit(i,k,v,el){
+  const s=SCH[i];v=k==='email'?mail(v):k==='name'||k==='expires'?String(v).trim():dig(v);
+  const ok=k==='mno'?okMno(v):k==='email'?okMail(v):k==='mobile'?okMob(v):k==='expires'?/^\d{4}-\d\d-\d\d$/.test(v):true;
+  if(!ok){toast(k==='mno'?'رقم وزاري غير صحيح':k==='email'?'بريد غير صحيح':k==='mobile'?'الجوال 10 أرقام ويبدأ بـ 05':'تاريخ غير صحيح');render();return}
+  const old=s[k];s[k]=v;busy(el,async()=>{try{await patch('schools/'+s.id,{[k]:v});await publish(s)}catch(e){s[k]=old;render();throw e}render();toast('حُفظ التعديل — يظهر عند المدرسة في تشغيلها التالي')});
+}
+function toggle(i,btn){const s=SCH[i];s.active=!s.active;busy(btn,async()=>{try{await patch('schools/'+s.id,{active:s.active});await publish(s)}catch(e){s.active=!s.active;throw e}render();toast(s.active?'أُعيد تفعيل الاشتراك':'أُوقف الاشتراك')})}
+function del(i,btn){const s=SCH[i];if(!confirm('حذف اشتراك «'+(s.name||s.mno)+'» نهائياً؟ سيتوقف كودها فوراً.'))return;busy(btn,async()=>{await api('DELETE','licenses/'+s.id);await api('DELETE','schools/'+s.id);SCH.splice(i,1);render()})}
+function copy(i){const s=SCH[i],c=`كود تفعيل منصة أعمال الاختبارات: ${s.code}\nيُدخل مع بيانات التسجيل كما أرسلتموها (الرقم الوزاري والبريد والجوال).\nالاشتراك سارٍ حتى ${s.expires}.\nرابط المنصة: https://ekh-1.github.io`;
+  (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('نُسخت رسالة الكود'),()=>prompt('انسخ الكود:',s.code))}
+const when=t=>{const d=new Date(t);return isNaN(d)?'—':ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+function render(){
+  $('nDur').innerHTML=$('nDur').innerHTML||durOpts();
+  const nw=REQ.filter(q=>q.status==='new');$('rqN').textContent=nw.length;$('rqN').className='pill'+(nw.length?'':' z');$('scN').textContent=SCH.length;
+  document.title=(nw.length?'('+nw.length+') ':'')+'لوحة تحكم منصة أعمال الاختبارات';
+  $('reqs').innerHTML=REQ.length?`<div class="tw"><table><tr><th>وقت الطلب</th><th>المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>المدة</th><th></th></tr>
+  ${REQ.map((q,i)=>`<tr><td class="l">${when(q.created)}</td><td class="r">${esc(q.school||'—')}</td><td class="l">${esc(q.mno)}</td><td class="l">${esc(q.email)}</td><td class="l">${esc(q.mobile)}</td>
+   ${q.status==='new'?`<td><select id="rd${i}">${durOpts()}</select></td><td style="white-space:nowrap"><button class="btn sm" onclick="approve(${i},this)">اعتماد وإصدار الكود</button> <button class="btn dan sm" onclick="reject(${i},this)">رفض</button></td>`
+    :`<td class="st ${q.status==='approved'?'ok':'off'}">${q.status==='approved'?'معتمد':'مرفوض'}</td><td><button class="btn sec sm" onclick="delReq(${i},this)">إزالة من القائمة</button></td>`}</tr>`).join('')}</table></div>`:'<p class="hint">لا توجد طلبات.</p>';
+  const t=today();
+  $('list').innerHTML=SCH.length?`<div class="tw"><table><tr><th>م</th><th>المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>كود التفعيل</th><th>ينتهي في</th><th>الحالة</th><th></th></tr>
+  ${SCH.map((s,i)=>{const st=!s.active?['off','موقوف']:s.expires<t?['exp','منتهٍ']:['ok','سارٍ'];
+   return `<tr><td>${i+1}</td><td class="r"><input value="${esc(s.name)}" onchange="edit(${i},'name',this.value,this)"></td>
+   <td class="l"><input dir="ltr" style="width:95px" value="${esc(s.mno)}" onchange="edit(${i},'mno',this.value,this)"></td><td class="l"><input dir="ltr" style="min-width:170px" value="${esc(s.email)}" onchange="edit(${i},'email',this.value,this)"></td><td class="l"><input dir="ltr" style="width:110px" maxlength="10" value="${esc(s.mobile)}" onchange="edit(${i},'mobile',this.value,this)"></td>
+   <td class="code">${esc(s.code)} <button class="btn sec sm" onclick="copy(${i})">نسخ</button></td>
+   <td><input type="date" value="${esc(s.expires)}" onchange="edit(${i},'expires',this.value,this)"></td>
+   <td class="st ${st[0]}">${st[1]}</td>
+   <td style="white-space:nowrap"><button class="btn sec sm" onclick="toggle(${i},this)">${s.active?'إيقاف':'تفعيل'}</button> <button class="btn dan sm" onclick="del(${i},this)">حذف</button></td></tr>`}).join('')}</table></div>`:'<p class="hint">لا توجد مدارس مشتركة بعد.</p>';
+}
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(v=>$('vLive').textContent=v.version+(v.notes?' — '+v.notes:''),()=>$('vLive').textContent='—');
+// استعادة الجلسة في التبويب نفسه، وتحديث صندوق الطلبات دورياً
+(async()=>{const rt=sessionStorage.getItem('exams-admin-rt');if(rt&&FB.projectId){try{await refresh(rt);await enter()}catch(e){logout()}}})();
+setInterval(()=>{if(AU&&!$('app').hidden&&!document.hidden&&!document.querySelector('input:focus,select:focus'))loadAll().catch(()=>{})},60000);
+</script>
+</body>
+</html>
