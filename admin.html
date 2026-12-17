@@ -81,7 +81,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
 const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>ymd(new Date());
 const addMonths=n=>{const d=new Date();d.setMonth(d.getMonth()+n);return ymd(d)};
-const DUR=[[3,'3 أشهر'],[6,'6 أشهر'],[12,'سنة'],[24,'سنتان']],durOpts=()=>DUR.map(([n,t])=>`<option value="${n}" ${n===12?'selected':''}>${t}</option>`).join('');
+const DUR=[[1,'شهر'],[2,'شهران'],[3,'3 أشهر'],[6,'6 أشهر'],[12,'سنة'],[24,'سنتان']],durOpts=()=>DUR.map(([n,t])=>`<option value="${n}" ${n===12?'selected':''}>${t}</option>`).join('');
 
 /* ===== التشفير والبصمات: مطابقة تماماً لما في المنصة ===== */
 const licNorm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
