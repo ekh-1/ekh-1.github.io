@@ -1278,7 +1278,7 @@ function rSchedule(){
   }).join('');
   $('main').innerHTML=`
   <div class="card"><h2>جدول الاختبارات</h2>
-   <p class="hint">أضف أيام الاختبار واختر تاريخ كل يوم من التقويم الهجري (يُسجَّل اسم اليوم والتاريخ الميلادي تلقائياً)، ثم اختر مادة كل صف، فيُضبط وقتها «من – إلى» تلقائياً من وقت البداية ومن جدول «زمن إجابة كل مادة» في تبويب بيانات المدرسة. المادة التي اختيرت لصفٍّ لا تظهر له مرة أخرى. بعد اختيار المادة يمكنك تحديد معلمها (ومعلم ثانٍ إن وُجد) من القائمة تحتها: لا يظهر المعلمون في الطباعة، لكن يُجعل المعلم مصححاً للمادة وزميله في التخصص مراجعاً في تبويب الملاحظة والتصحيح. لليوم ذي الفترتين اضغط «+ فترة ثانية». عند اختيار تاريخ يوم تتسلسل تواريخ الأيام التي بعده تلقائياً (مع تجاوز الجمعة والسبت)، ويمكن تعديل أي يوم بعدها.</p>
+   <p class="hint">أضف أيام الاختبار واختر تاريخ كل يوم من التقويم الهجري (يُسجَّل اسم اليوم والتاريخ الميلادي تلقائياً)، ثم اختر مادة كل صف، فيُضبط وقتها «من – إلى» تلقائياً من وقت البداية ومن جدول «زمن إجابة كل مادة» في تبويب بيانات المدرسة. المادة التي اختيرت لصفٍّ لا تظهر له مرة أخرى. بعد اختيار المادة يمكنك تحديد معلمها (ومعلم ثانٍ إن وُجد) من القائمة تحتها: لا يظهر المعلمون في الطباعة، لكن يُجعل المعلم مصححاً للمادة وزميله في التخصص من المرحلة نفسها (ابتدائي أو متوسط) مراجعاً في تبويب الملاحظة والتصحيح. لليوم ذي الفترتين اضغط «+ فترة ثانية». عند اختيار تاريخ يوم تتسلسل تواريخ الأيام التي بعده تلقائياً (مع تجاوز الجمعة والسبت)، ويمكن تعديل أي يوم بعدها.</p>
    <div class="bar"><label class="f">وقت بداية الاختبار (الفترة الأولى)<input type="time" value="${esc(S.examStart||'07:30')}" onchange="setStart(this.value)"></label>
     <label class="f">الفاصل بين الفترتين<select onchange="S.examGap=+this.value;save();updTimes()">${[0,10,15,20,30,45,60,90].map(m=>`<option value="${m}" ${m===(S.examGap==null?30:+S.examGap)?'selected':''}>${m?m+' دقيقة':'بدون فاصل'}</option>`).join('')}</select></label></div>
    <div class="bar"><button class="btn" onclick="addDay()">إضافة يوم</button><button class="btn sec" onclick="seqDates()">تسلسل التواريخ من أول يوم</button></div>
@@ -1295,16 +1295,22 @@ function tchSel(did,gid,e){
 }
 function setTch(did,gid,i,v){
   const e=ex(did,gid);if(!e)return;const t=(e.tch||[]).slice();t[i]=v;e.tch=[...new Set(t.filter(Boolean))];
-  applyTch(did,gid);save();render();
+  applyTch(did,gid);reTch();save();render();
 }
+// المراحل التي يدرّس فيها المعلم، من معلمي المواد المحددين في الجدول
+function tchStages(name){const s=new Set();S.days.forEach(d=>Object.entries(S.exams[d.id]||{}).forEach(([gid,e])=>{const g=gOf(gid);if(g&&e.subj&&(e.tch||[]).includes(name))s.add(g.stage)}));return s}
+// يعيد اختيار المراجعين المختارين آلياً بعد أي تغيير في معلمي المواد
+function reTch(){S.days.forEach(d=>Object.entries(S.grading[d.id]||{}).forEach(([gid,o])=>{if(o.ar)applyTch(d.id,gid)}))}
 // يضبط المصحح والمراجع من معلمي المادة؛ يعيد false إن لم يُحدَّد معلم
 function applyTch(did,gid){
   const e=ex(did,gid),t=e&&e.tch||[];if(!t.length)return false;
-  let r=t[1]||'';
-  if(!r){const cs=[...new Set(S.teachers.filter(x=>x.name&&x.name!==t[0]&&teaches(x,e.subj)).map(x=>x.name))];
-    const n=x=>Object.values(S.grading).reduce((a,G)=>a+Object.values(G).filter(o=>o.r===x).length,0);
+  let r=t[1]||'',ar=!r;
+  if(!r){const st=(gOf(gid)||{}).stage,all=[...new Set(S.teachers.filter(x=>x.name&&x.name!==t[0]&&teaches(x,e.subj)).map(x=>x.name))];
+    // المراجع زميل تخصص من المرحلة نفسها؛ ومن لم تُعرف مرحلته بعد يُقبل احتياطاً، ومن يدرّس مرحلة أخرى فقط لا يُختار
+    const same=all.filter(x=>tchStages(x).has(st)),unk=all.filter(x=>!tchStages(x).size),cs=same.length?same:unk;
+    const n=x=>S.days.reduce((a,d)=>a+Object.entries(S.grading[d.id]||{}).filter(([k,o])=>o.r===x&&!(d.id===did&&k===gid)).length,0);
     r=cs.sort((a,b)=>n(a)-n(b))[0]||''}
-  (S.grading[did]=S.grading[did]||{})[gid]={c:t[0],r};return true;
+  const o=(S.grading[did]=S.grading[did]||{})[gid]={c:t[0],r};if(ar)o.ar=true;return true;
 }
 function addP2(i){const d=S.days[i];S.days.splice(i+1,0,{id:uid(),day:d.day,date:d.date,period:'الثانية'});render()}
 /* ----- التقويم الهجري ----- */
@@ -1463,7 +1469,7 @@ function autoGrade(){
   });
   render();toast(miss?`تم الاقتراح. ${miss} مادة لا يوجد معلم بتخصصها، أكملها يدوياً.`:'تم اقتراح المصحح والمراجع حسب التخصص');
 }
-function setGr(did,gid,k,v){const o=S.grading[did]=S.grading[did]||{};(o[gid]=o[gid]||{c:'',r:''})[k]=v.trim();save()}
+function setGr(did,gid,k,v){const o=S.grading[did]=S.grading[did]||{};(o[gid]=o[gid]||{c:'',r:''})[k]=v.trim();delete o[gid].ar;save()}
 function clr(kind,did){
   const what=kind==='proc'?'ملاحظي اللجان والاحتياط':'المصحح والمراجع';
   if(!confirm(`سيُمسح ${what} ${did?'لهذا اليوم':'لكل الأيام'}. متابعة؟`))return;
@@ -1491,7 +1497,7 @@ function rAssign(){
    :'<p class="hint">لا توجد لجان فيها اختبار هذا اليوم. تأكد من جدول الاختبارات ومن توزيع الطلاب على اللجان.</p>'}
   </div>
   <div class="card"><h2>المصحح والمراجع — ${esc(dayLbl(d))}</h2>
-   <p class="hint">إذا حُدّد معلم المادة في «جدول الاختبارات» صار هو المصحح وزميله في التخصص مراجعاً تلقائياً، ويمكن تعديلهما هنا. تعرض القائمتان معلمي تخصص المادة حسب «التخصص» المسجل لكل معلم في تبويب «المعلمون واللجان».</p>
+   <p class="hint">إذا حُدّد معلم المادة في «جدول الاختبارات» صار هو المصحح وزميله في التخصص من المرحلة نفسها مراجعاً تلقائياً، ويمكن تعديلهما هنا. تعرض القائمتان معلمي تخصص المادة حسب «التخصص» المسجل لكل معلم في تبويب «المعلمون واللجان».</p>
    <div class="bar"><button class="btn" onclick="autoGrade()">اقتراح آلي لكل الأيام حسب التخصص</button>
     <button class="btn sec rst" title="مسح المصحح والمراجع لهذا اليوم" onclick="clr('grading','${d.id}')">↺ تصفير هذا اليوم</button><button class="btn sec rst" title="مسح المصحح والمراجع في كل الأيام" onclick="clr('grading')">↺ تصفير كل الأيام</button></div>
    ${gs.length?`<table class="t"><tr><th>الصف</th><th>المادة</th><th>المصحح</th><th>المراجع</th></tr>
@@ -1836,7 +1842,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.11';
+const APP_VERSION='1.0.12';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
