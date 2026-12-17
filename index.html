@@ -1827,7 +1827,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.9';
+const APP_VERSION='1.0.10';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
@@ -1911,7 +1911,7 @@ const licKeyOf=async code=>crypto.subtle.importKey('raw',await _sha('exams-data:
 async function licSeal(code,obj){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await licKeyOf(code),new TextEncoder().encode(JSON.stringify(obj))));return btoa(String.fromCharCode(...iv,...ct))}
 async function licOpen(code,blob){const u=Uint8Array.from(atob(blob),c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await licKeyOf(code),u.slice(12))))}
 // رابط متجر تقناس (يُفتح من شعار الترويسة)
-const STORE_URL='';if(STORE_URL)$('storeLink').href=STORE_URL;
+const STORE_URL='https://www.tiqnas.com';if(STORE_URL)$('storeLink').href=STORE_URL;
 // ===== الربط السحابي (Firebase Firestore عبر REST، بلا مكتبات حتى تعمل المنصة دون إنترنت) =====
 const FB={projectId:'ekh-1-884fd',apiKey:'AIzaSyAJNooKDPwA2TNnfKe125GrRmWq43VFstQ'};
 const cUrl=p=>`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/${p}`;
