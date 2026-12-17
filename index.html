@@ -1393,6 +1393,11 @@ function loads(){
   Object.values(S.reserve).forEach(a=>a.forEach(id=>{if(L[id])L[id].r++}));
   return L;
 }
+// أسماء معلمي المواد المختبَرة في هذا اليوم (بفترتيه): لا يلاحظون فيه
+function dayTch(did){
+  const d=dOf(did),ds=S.days.filter(x=>x.id===did||(d&&d.date&&x.date===d.date)),s=new Set();
+  ds.forEach(x=>Object.values(S.exams[x.id]||{}).forEach(e=>e.subj&&(e.tch||[]).forEach(n=>s.add(n))));return s;
+}
 function autoProc(all){
   const el=S.teachers.filter(t=>t.obs);
   if(!el.length){alert('أضف المعلمين أولاً من تبويب «المعلمون واللجان».');return}
@@ -1402,9 +1407,9 @@ function autoProc(all){
   const L=loads(),ld=id=>L[id].p+L[id].r;
   let short=0;
   days.forEach(d=>{
-    const used=new Set(),P_=S.proc[d.id]={};
+    const used=new Set(),P_=S.proc[d.id]={},own=dayTch(d.id);
     const pick=subs=>{
-      const c=el.filter(t=>!used.has(t.id)).sort((a,b)=>(subs.some(s=>teaches(a,s))-subs.some(s=>teaches(b,s)))||ld(a.id)-ld(b.id));
+      const c=el.filter(t=>!used.has(t.id)&&!own.has(t.name)).sort((a,b)=>(subs.some(s=>teaches(a,s))-subs.some(s=>teaches(b,s)))||ld(a.id)-ld(b.id));
       if(!c.length){short++;return ''}
       used.add(c[0].id);return c[0].id;
     };
@@ -1457,13 +1462,13 @@ function rAssign(){
   const d=pickDay();
   if(!d){$('main').innerHTML='<div class="card"><h2>الملاحظة والتصحيح</h2><p class="hint">أضف أيام الاختبار ومواده من تبويب «جدول الاختبارات» أولاً.</p></div>';return}
   const el=S.teachers.filter(t=>t.obs),L=loads(),pr=S.proc[d.id]||{},res=S.reserve[d.id]||[];
-  const busy=new Set([...Object.values(pr).flat(),...res].filter(Boolean));
-  const sel=(cur,fn)=>`<select onchange="${fn}"><option value="">—</option>${el.map(t=>`<option value="${t.id}" ${t.id===cur?'selected':''} ${t.id!==cur&&busy.has(t.id)?'disabled':''}>${esc(t.name)} (${L[t.id].p+L[t.id].r})</option>`).join('')}</select>`;
+  const busy=new Set([...Object.values(pr).flat(),...res].filter(Boolean)),own=dayTch(d.id);
+  const sel=(cur,fn)=>`<select onchange="${fn}"><option value="">—</option>${el.map(t=>`<option value="${t.id}" ${t.id===cur?'selected':''} ${t.id!==cur&&(busy.has(t.id)||own.has(t.name))?'disabled':''}>${esc(t.name)} (${L[t.id].p+L[t.id].r})${own.has(t.name)?' — معلم مادة اليوم':''}</option>`).join('')}</select>`;
   const coms=activeComs(d.id),gs=usedGrades().filter(g=>hasEx(d.id,g.id));
   $('main').innerHTML=`
   <div class="card"><h2>اليوم</h2>${dayPills()}</div>
   <div class="card"><h2>ملاحظو اللجان — ${esc(dayLbl(d))}</h2>
-   <p class="hint">التوزيع الآلي يساوي بين المعلمين في عدد الملاحظات (ويُحسب الاحتياط من النصاب) ويتجنّب أن يلاحظ المعلم مادته. الرقم بين القوسين مجموع ملاحظات المعلم.</p>
+   <p class="hint">التوزيع الآلي يساوي بين المعلمين في عدد الملاحظات (ويُحسب الاحتياط من النصاب) ويتجنّب أن يلاحظ المعلم مادته، ومعلم المادة المحدَّد في جدول الاختبارات لا يلاحظ في يوم اختبار مادته. الرقم بين القوسين مجموع ملاحظات المعلم.</p>
    <div class="bar"><button class="btn" onclick="autoProc(true)">توزيع آلي لكل الأيام</button><button class="btn sec" onclick="autoProc(false)">توزيع آلي لهذا اليوم</button>
     <button class="btn sec rst" title="مسح ملاحظي هذا اليوم واحتياطه" onclick="clr('proc','${d.id}')">↺ تصفير هذا اليوم</button><button class="btn sec rst" title="مسح الملاحظين والاحتياط في كل الأيام" onclick="clr('proc')">↺ تصفير كل الأيام</button></div>
    ${coms.length?`<table class="t"><tr><th>اللجنة</th><th>الصفوف والمواد</th><th>الملاحظ الأول</th><th>الملاحظ الثاني</th></tr>
@@ -1818,7 +1823,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.6';
+const APP_VERSION='1.0.7';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
