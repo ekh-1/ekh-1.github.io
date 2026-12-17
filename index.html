@@ -1274,11 +1274,10 @@ function rSchedule(){
 }
 // معلمو المادة (للشاشة فقط، لا يُطبعون): الأول مصحح، والثاني — أو زميل التخصص — مراجع
 function tchSel(did,gid,e){
-  const t=e.tch||[],all=[...new Set(S.teachers.filter(x=>x.name).map(x=>x.name))],sp=new Set(S.teachers.filter(x=>x.name&&teaches(x,e.subj)).map(x=>x.name));
-  const list=[...all.filter(n=>sp.has(n)),...all.filter(n=>!sp.has(n))];
+  const t=e.tch||[],all=[...new Set(S.teachers.filter(x=>x.name).map(x=>x.name.trim()))].sort((a,b)=>a.localeCompare(b,'ar')),list=all;
   const one=(i,ph)=>{const cur=t[i]||'',ns=list.filter(n=>n===cur||!t.includes(n));if(cur&&!ns.includes(cur))ns.unshift(cur);
     return `<select class="tch" title="لا يظهر في الطباعة" onchange="setTch('${did}','${gid}',${i},this.value)"><option value="">${ph}</option>${ns.map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('')}</select>`};
-  return all.length?one(0,'— معلم المادة —')+(t[0]?one(1,'— معلم ثانٍ (اختياري) —'):''):'';
+  return all.length?one(0,'— معلم المادة —')+one(1,'— المعلم الثاني —'):'';
 }
 function setTch(did,gid,i,v){
   const e=ex(did,gid);if(!e)return;const t=(e.tch||[]).slice();t[i]=v;e.tch=[...new Set(t.filter(Boolean))];
@@ -1823,7 +1822,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.7';
+const APP_VERSION='1.0.8';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
