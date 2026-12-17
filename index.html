@@ -138,6 +138,9 @@ table.t.sch tr.p2>td.ec{background:#f6faf8}
 .ab{font:inherit;text-align:right;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;cursor:pointer}
 .ab small{display:block;color:var(--mut)}.ab.x{background:#fdecea;border-color:#e3b5b1;color:var(--warn)}.ab.x small{color:var(--warn)}
 .page.land{width:281mm;min-height:194mm;padding:8mm}
+.page.ocl{display:flex;flex-direction:column;gap:5mm}.page.ocl>.bx{text-align:center;line-height:2.1;margin:0}
+.page.ocl .two{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6mm;align-items:stretch;margin:0}
+.page.ocl .two>.bx{display:flex;flex-direction:column;justify-content:space-between;gap:3mm;margin:0;padding:5mm 6mm}.page.ocl .two>.bx h3{text-align:center;margin:0}.page.ocl .tx{margin:0;line-height:2.1}
 .tx{line-height:1.9;text-align:justify;margin:6px 0}
 .tasks{font-size:11pt;line-height:1.75;text-align:justify;margin:4px 0;padding-inline-start:24px}
 div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
@@ -1617,7 +1620,7 @@ Object.assign(DOCS,{decision:'قرار تشكيل لجنة التحصيل الد
 const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
   ['أيام الاختبار',['openclose','daily','delivery','receive','absent','minutes']],['بعد الاختبار',['cycle','covers']]];
 const docOptions=()=>DOCG.map(([n,ks])=>`<optgroup label="${n}">${ks.map(k=>`<option value="${k}" ${P.doc===k?'selected':''}>${DOCS[k]}</option>`).join('')}</optgroup>`).join('');
-['schedule','graders','procAll','receive','cycle'].forEach(k=>LAND.add(k));
+['schedule','graders','procAll','receive','cycle','openclose'].forEach(k=>LAND.add(k));
 FILT.grade.push('minutes');
 Object.assign(P,{day:'',stage:'',mtype:'m1',student:''});
 const MT={m1:'تعهد طالب (تأخر 15 دقيقة فأقل)',m2:'محضر تأخر طالب (أكثر من 15 دقيقة)',m3:'محضر غياب طالب عن الاختبار',m4:'محضر مخالفة الأنظمة والتعليمات',m5:'محضر غش',m6:'دليل التعامل مع حالات الغش'};
@@ -1765,13 +1768,15 @@ function dOpenClose(){
   if(P.day)pDays().forEach(d=>usedGrades().filter(g=>hasEx(d.id,g.id)).forEach(g=>items.push([d,g])));
   if(!items.length)items.push([null,null]);
   const sch=`المملكة العربية السعودية<br>وزارة التعليم<br>${esc(S.school.region)}<br>${esc(S.school.name)}`;
-  return items.map(([d,g])=>`<section class="page">
+  return items.map(([d,g])=>`<section class="page land ocl">
    <div class="bx"><b>${esc(examLine())}</b><br>المادة: <b>${d?esc(ex(d.id,g.id).subj):DOT+DOT}</b> &nbsp;&nbsp; الصف: <b>${g?esc(g.name):DOT}</b><br>
    نوع الاختبار: ${CB} أساسي &nbsp; ${CB} بديل &nbsp;&nbsp;&nbsp; عدد أوراق الأسئلة المصورة ( ............ )<br>
    الإجابة: ${CB} في نفس الورقة &nbsp; ${CB} في ورق خارجي &nbsp; ${CB} نموذج الإجابة مرفق في ظرف مغلق بداخل ظرف الأسئلة</div>
    <div class="two"><div class="bx"><div class="sm">${sch}</div><h3>محضر غلق أسئلة</h3>
     <p class="tx">تم تصوير وغلق ظرف الأسئلة وتختيمه حسب البيانات أعلاه تماماً من قبل معلم المادة في يوم ${DOT} الموافق &nbsp; / &nbsp; / ${esc(S.school.year)}هـ عند الساعة والدقيقة ........ : ........ وتسليمها لإدارة المدرسة.</p>
-    <p class="tx">اسم المعلم: ${DOT}${DOT}<br>التوقيع: ${DOT}<br><br>اسم مستلم الظرف من المعلم: ${DOT}<br>صفته: ${CB} مدير المدرسة &nbsp; ${CB} وكيل المدرسة<br>التوقيع: ${DOT}</p></div>
+    <table class="pt" style="font-size:10.5pt"><tr><th style="width:26%"></th><th>الاسم</th><th style="width:24%">الصفة</th><th style="width:22%">التوقيع</th></tr>
+      <tr><th>معلم المادة</th><td style="height:14mm"></td><td>معلم المادة</td><td></td></tr>
+      <tr><th>مستلم الظرف</th><td style="height:14mm"></td><td style="text-align:right;line-height:1.9">${CB} مدير المدرسة<br>${CB} وكيل المدرسة</td><td></td></tr></table></div>
    <div class="bx"><div class="sm">${sch}</div><h3>محضر فتح أسئلة</h3>
     <p class="tx">يوم الاختبار: <b>${d?esc(d.day):DOT}</b> &nbsp; التاريخ: <b>${d&&d.date?dv(d.date)+'هـ':'&nbsp; / &nbsp; / '+esc(S.school.year)+'هـ'}</b><br>الفترة: <b>${d?esc(d.period):DOT}</b></p>
     <p class="tx">تم فتح مظروف الأسئلة في يوم ${d?esc(d.day):DOT} الموافق ${d&&d.date?dv(d.date)+'هـ':'&nbsp; / &nbsp; / '+esc(S.school.year)+'هـ'} تمام الساعة والدقيقة ........ : ........<br>وقد وُجد: ${CB} سليم &nbsp; ${CB} غير سليم وتم تحرير محضر بذلك.</p>
@@ -1855,7 +1860,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.16';
+const APP_VERSION='1.0.17';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
