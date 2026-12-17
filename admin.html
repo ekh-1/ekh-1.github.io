@@ -56,6 +56,7 @@ td input{width:100%}
  <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;color:var(--p2)">إضافة مدرسة يدوياً (لمن لم ترسل طلباً من المنصة)</summary>
   <div class="bar">
    <label class="f" style="flex:2;min-width:200px">اسم المدرسة<input id="nName"></label>
+   <label class="f" style="flex:2;min-width:200px">مدير المدرسة<input id="nPrin"></label>
    <label class="f">الرقم الوزاري *<input id="nMno" dir="ltr" inputmode="numeric" style="width:120px"></label>
    <label class="f" style="flex:1;min-width:190px">البريد الإلكتروني *<input id="nEmail" dir="ltr" type="email"></label>
    <label class="f">الجوال (05) *<input id="nMobile" dir="ltr" inputmode="numeric" maxlength="10" style="width:120px"></label>
@@ -140,11 +141,11 @@ async function loadAll(){
 }
 // ينشر ما تقرؤه المنصة: تاريخ الانتهاء والحالة وبصمة الربط والبيانات مشفّرة بمفتاح الكود
 async function publish(s){
-  await put('licenses/'+s.id,{expires:s.expires,active:!!s.active,bind:await licBind({code:s.code,mno:s.omno,email:s.oemail,mobile:s.omobile}),data:await licSeal(s.code,{school:s.name,mno:s.mno,email:s.email,mobile:s.mobile})});
+  await put('licenses/'+s.id,{expires:s.expires,active:!!s.active,bind:await licBind({code:s.code,mno:s.omno,email:s.oemail,mobile:s.omobile}),data:await licSeal(s.code,{school:s.name,principal:s.principal||'',mno:s.mno,email:s.email,mobile:s.mobile})});
 }
 async function issue(d,expires,rid){
   const code=newCode(),id=await licId(code);
-  const s={id,name:d.name||'',mno:d.mno,email:d.email,mobile:d.mobile,omno:d.mno,oemail:d.email,omobile:d.mobile,expires,active:true,code,made:new Date().toISOString(),rid:rid||''};
+  const s={id,name:d.name||'',principal:d.principal||'',mno:d.mno,email:d.email,mobile:d.mobile,omno:d.mno,oemail:d.email,omobile:d.mobile,expires,active:true,code,made:new Date().toISOString(),rid:rid||''};
   const {id:_,...doc}=s;await put('schools/'+id,doc);await publish(s);SCH.unshift(s);return s;
 }
 async function busy(btn,fn){if(btn)btn.disabled=true;try{await fn()}catch(e){toast(e.message==='denied'?'لا صلاحية لهذا الحساب.':'تعذر التنفيذ. تحقق من الإنترنت ثم أعد المحاولة.')}if(btn)btn.disabled=false}
@@ -152,18 +153,18 @@ function approve(i,btn){
   const q=REQ[i],exp=addMonths(+$('rd'+i).value);
   if(!okMno(q.mno)||!okMail(q.email)||!okMob(q.mobile)){toast('بيانات الطلب غير مكتملة — ارفضه أو أضف المدرسة يدوياً');return}
   const old=SCH.find(s=>s.mno===q.mno);if(old&&!confirm('الرقم الوزاري '+q.mno+' مشترك سابقاً باسم «'+(old.name||'—')+'». إصدار كود إضافي له؟'))return;
-  busy(btn,async()=>{const s=await issue({name:q.school,mno:q.mno,email:q.email,mobile:q.mobile},exp,q.id);await patch('requests/'+q.id,{status:'approved',code:s.code});q.status='approved';q.code=s.code;render();toast('اعتُمد الطلب وصدر الكود — يتفعّل عند المدرسة تلقائياً')});
+  busy(btn,async()=>{const s=await issue({name:q.school,principal:q.principal,mno:q.mno,email:q.email,mobile:q.mobile},exp,q.id);await patch('requests/'+q.id,{status:'approved',code:s.code});q.status='approved';q.code=s.code;render();toast('اعتُمد الطلب وصدر الكود — يتفعّل عند المدرسة تلقائياً')});
 }
 function reject(i,btn){if(!confirm('رفض طلب «'+(REQ[i].school||REQ[i].mno)+'»؟'))return;busy(btn,async()=>{await patch('requests/'+REQ[i].id,{status:'rejected'});REQ[i].status='rejected';render()})}
 function delReq(i,btn){busy(btn,async()=>{await api('DELETE','requests/'+REQ[i].id);REQ.splice(i,1);render()})}
 function addManual(){
-  const d={name:$('nName').value.trim(),mno:dig($('nMno').value),email:mail($('nEmail').value),mobile:dig($('nMobile').value)};
+  const d={name:$('nName').value.trim(),principal:$('nPrin').value.trim(),mno:dig($('nMno').value),email:mail($('nEmail').value),mobile:dig($('nMobile').value)};
   if(!okMno(d.mno)){toast('أدخل الرقم الوزاري');return}if(!okMail(d.email)){toast('أدخل بريداً إلكترونياً صحيحاً');return}if(!okMob(d.mobile)){toast('الجوال 10 أرقام ويبدأ بـ 05');return}
-  busy(null,async()=>{await issue(d,addMonths(+$('nDur').value));['nName','nMno','nEmail','nMobile'].forEach(i=>$(i).value='');render();toast('صدر الكود — انسخه وأرسله للمدرسة')});
+  busy(null,async()=>{await issue(d,addMonths(+$('nDur').value));['nName','nPrin','nMno','nEmail','nMobile'].forEach(i=>$(i).value='');render();toast('صدر الكود — انسخه وأرسله للمدرسة')});
 }
 // تعديل مدرسة مشتركة: يُحفظ ويُنشر فوراً
 function edit(i,k,v,el){
-  const s=SCH[i];v=k==='email'?mail(v):k==='name'||k==='expires'?String(v).trim():dig(v);
+  const s=SCH[i];v=k==='email'?mail(v):k==='name'||k==='principal'||k==='expires'?String(v).trim():dig(v);
   const ok=k==='mno'?okMno(v):k==='email'?okMail(v):k==='mobile'?okMob(v):k==='expires'?/^\d{4}-\d\d-\d\d$/.test(v):true;
   if(!ok){toast(k==='mno'?'رقم وزاري غير صحيح':k==='email'?'بريد غير صحيح':k==='mobile'?'الجوال 10 أرقام ويبدأ بـ 05':'تاريخ غير صحيح');render();return}
   const old=s[k];s[k]=v;busy(el,async()=>{try{await patch('schools/'+s.id,{[k]:v});await publish(s)}catch(e){s[k]=old;render();throw e}render();toast('حُفظ التعديل — يظهر عند المدرسة في تشغيلها التالي')});
@@ -177,14 +178,14 @@ function render(){
   $('nDur').innerHTML=$('nDur').innerHTML||durOpts();
   const nw=REQ.filter(q=>q.status==='new');$('rqN').textContent=nw.length;$('rqN').className='pill'+(nw.length?'':' z');$('scN').textContent=SCH.length;
   document.title=(nw.length?'('+nw.length+') ':'')+'لوحة تحكم منصة أعمال الاختبارات';
-  $('reqs').innerHTML=REQ.length?`<div class="tw"><table><tr><th>وقت الطلب</th><th>المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>المدة</th><th></th></tr>
-  ${REQ.map((q,i)=>`<tr><td class="l">${when(q.created)}</td><td class="r">${esc(q.school||'—')}</td><td class="l">${esc(q.mno)}</td><td class="l">${esc(q.email)}</td><td class="l">${esc(q.mobile)}</td>
+  $('reqs').innerHTML=REQ.length?`<div class="tw"><table><tr><th>وقت الطلب</th><th>المدرسة</th><th>مدير المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>المدة</th><th></th></tr>
+  ${REQ.map((q,i)=>`<tr><td class="l">${when(q.created)}</td><td class="r">${esc(q.school||'—')}</td><td class="r">${esc(q.principal||'—')}</td><td class="l">${esc(q.mno)}</td><td class="l">${esc(q.email)}</td><td class="l">${esc(q.mobile)}</td>
    ${q.status==='new'?`<td><select id="rd${i}">${durOpts()}</select></td><td style="white-space:nowrap"><button class="btn sm" onclick="approve(${i},this)">اعتماد وإصدار الكود</button> <button class="btn dan sm" onclick="reject(${i},this)">رفض</button></td>`
     :`<td class="st ${q.status==='approved'?'ok':'off'}">${q.status==='approved'?'معتمد':'مرفوض'}</td><td><button class="btn sec sm" onclick="delReq(${i},this)">إزالة من القائمة</button></td>`}</tr>`).join('')}</table></div>`:'<p class="hint">لا توجد طلبات.</p>';
   const t=today();
-  $('list').innerHTML=SCH.length?`<div class="tw"><table><tr><th>م</th><th>المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>كود التفعيل</th><th>ينتهي في</th><th>الحالة</th><th></th></tr>
+  $('list').innerHTML=SCH.length?`<div class="tw"><table><tr><th>م</th><th>المدرسة</th><th>مدير المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>كود التفعيل</th><th>ينتهي في</th><th>الحالة</th><th></th></tr>
   ${SCH.map((s,i)=>{const st=!s.active?['off','موقوف']:s.expires<t?['exp','منتهٍ']:['ok','سارٍ'];
-   return `<tr><td>${i+1}</td><td class="r"><input value="${esc(s.name)}" onchange="edit(${i},'name',this.value,this)"></td>
+   return `<tr><td>${i+1}</td><td class="r"><input value="${esc(s.name)}" onchange="edit(${i},'name',this.value,this)"></td><td class="r"><input value="${esc(s.principal||'')}" onchange="edit(${i},'principal',this.value,this)"></td>
    <td class="l"><input dir="ltr" style="width:95px" value="${esc(s.mno)}" onchange="edit(${i},'mno',this.value,this)"></td><td class="l"><input dir="ltr" style="min-width:170px" value="${esc(s.email)}" onchange="edit(${i},'email',this.value,this)"></td><td class="l"><input dir="ltr" style="width:110px" maxlength="10" value="${esc(s.mobile)}" onchange="edit(${i},'mobile',this.value,this)"></td>
    <td class="code">${esc(s.code)} <button class="btn sec sm" onclick="copy(${i})">نسخ</button></td>
    <td><input type="date" value="${esc(s.expires)}" onchange="edit(${i},'expires',this.value,this)"></td>
