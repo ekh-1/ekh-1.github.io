@@ -73,7 +73,7 @@ dialog h3{margin:0 0 12px}
 .hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;border-bottom:2px solid #000;padding-bottom:5px;margin-bottom:6px;font-size:10.5pt;line-height:1.5;font-weight:600}
 .hd .hg{text-align:center}.hd .hg img{height:21mm;display:block;margin:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .hd>div:first-child,.hd .hl{white-space:nowrap}
-table.pt.fit{table-layout:auto}table.pt .nw{white-space:nowrap;width:1%}table.pt.fit td.r.nw{width:auto}
+table.pt.nwfit th,table.pt.nwfit td{white-space:nowrap;padding-left:2px;padding-right:2px}table.pt.fit{table-layout:auto}table.pt .nw{white-space:nowrap;width:1%}table.pt.fit td.r.nw{width:auto}
 /* خطوط المطبوعات: نسخ رسمي للمتن وكوفي للعناوين (من خطوط النظام، بلا إنترنت) */
 @font-face{font-family:"DocNaskh";font-weight:400;src:local("Al Bayan Plain"),local("AlBayan"),local("Sakkal Majalla");size-adjust:120%}
 @font-face{font-family:"DocNaskh";font-weight:700;src:local("Al Bayan Bold"),local("AlBayan-Bold"),local("Sakkal Majalla Bold");size-adjust:120%}
@@ -879,13 +879,16 @@ function saveC(){
 }
 function loadC(i){if(i==='')return;S.label.custom={...S.customLabels[+i]};save();rPrint()}
 function delC(){const n=S.label.custom.name;if(!confirm('حذف المقاس المحفوظ: '+n+'؟'))return;S.customLabels=S.customLabels.filter(x=>x.name!==n);save();rPrint()}
+// جداول لا يُكسر فيها أي نص: يُصغَّر الخط تدريجياً حتى يحتوي عرض الصفحة كل الأعمدة
+function fitNw(){document.querySelectorAll('#sheets table.nwfit').forEach(t=>{let fs=12;t.style.width='100%';
+  while(fs>6&&t.scrollWidth>t.parentElement.clientWidth+1){fs-=.5;t.style.fontSize=fs+'pt'}})}
 function rSheets(){
   let st=$('pgstyle');if(!st){st=document.createElement('style');st.id='pgstyle';document.head.appendChild(st)}
   const sp=P.doc==='labels'?labSpec():null;
   st.textContent=sp?`@page{size:${sp.W}mm ${sp.H}mm;margin:0}`:LAND.has(P.doc)?'@page{size:A4 landscape;margin:8mm}':'@page{size:A4;margin:10mm}';
   let html=DOCFN[P.doc]();if(html&&FEM())html=fem(html);
   $('sheets').innerHTML=html||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد بيانات كافية لهذا النموذج. أكمل البيانات اللازمة في التبويبات السابقة (الطلاب، اللجان، المعلمون، جدول الاختبارات).</div>`;
-  paginate();fitNames();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames()});
+  paginate();fitNames();fitNw();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames()});
 }
 // عمود الاسم ينتهي بعد أطول اسم موجود بمسافة حرفين فقط، والفائض يوزَّع على بقية الأعمدة بنسبة عرضها
 // تقسيم القرار الطويل إلى صفحات: كل صفحة تبدأ بنفس الكليشة والعنوان وتنتهي بـ«الصفحة كذا من كذا»
@@ -1662,8 +1665,8 @@ function dInstr(){
 function dSchedule(){
   const gs=usedGrades();if(!S.days.length||!gs.length)return '';
   return `<section class="page land">${head('جدول الاختبارات',esc(examLine()))}
-  <table class="pt" style="font-size:11pt"><thead><tr><th>اليوم</th><th>التاريخ</th><th>الفترة</th>${gs.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
-  ${S.days.map(d=>`<tr><th>${esc(d.day)}</th><td>${dv(d.date)}${d.date?'هـ':''}</td><td>${esc(d.period)}</td>${gs.map(g=>{const e=ex(d.id,g.id);return `<td>${e&&e.subj?`<b>${esc(e.subj)}</b><br><small>${esc(e.dur)}<br>${exTime(d,g,true)}</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table>${sign2()}</section>`;
+  <table class="pt fit nwfit" style="font-size:12pt"><thead><tr><th>اليوم والتاريخ</th><th>الفترة</th>${gs.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
+  ${S.days.map((d,i)=>`<tr>${isP2(i)?'':`<th rowspan="${isP2(i+1)&&i+1<S.days.length?2:1}" style="line-height:1.7"><span style="font-size:1.15em">${esc(d.day)}</span>${d.date?`<br><span style="font-weight:400">${dv(d.date)}هـ</span><br><span style="font-weight:400;font-size:.85em">${gregOf(d.date)}</span>`:''}</th>`}<td>${esc(d.period)}</td>${gs.map(g=>{const e=ex(d.id,g.id);return `<td>${e&&e.subj?`<b>${esc(e.subj)}</b><br><small>${esc(e.dur)}<br>${exTime(d,g,true)}</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table>${sign2()}</section>`;
 }
 function dGraders(){
   const gs=usedGrades();if(!S.days.length||!gs.length)return '';
@@ -1843,7 +1846,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.13';
+const APP_VERSION='1.0.14';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
