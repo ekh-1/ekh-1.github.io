@@ -398,8 +398,16 @@ function rRows(){
 function setCom(id,cid){
   const s=S.students.find(x=>x.id===id);
   if(s.committeeId)dset(s.gradeId,s.committeeId,dget(s.gradeId,s.committeeId)-1);
-  s.committeeId=cid||null;
+  const from=s.committeeId;s.committeeId=cid||null;
   if(cid)dset(s.gradeId,cid,dget(s.gradeId,cid)+1);
+  // نقل طالب مرقَّم إلى لجنة أخرى: يأخذ الرقم التالي لآخر طلاب صفه في اللجنة الجديدة، ويُعاد تسلسل بقية الصف
+  if(s.seat&&cid&&cid!==from){
+    const g=gOf(s.gradeId),ci=x=>{const k=S.committees.findIndex(c=>c.id===x.committeeId);return k<0?1e6:k};
+    const l=S.students.filter(x=>x.gradeId===s.gradeId&&x.seat).sort((a,b)=>ci(a)-ci(b)||(a===s)-(b===s)||a.seat-b.seat);
+    const old=s.seat,base=Math.min(g.seatStart||l[0].seat,...l.map(x=>x.seat));
+    l.forEach((x,i)=>x.seat=base+i);
+    save();rRows();toast(s.seat===old?'تم نقل الطالب':`تم نقل الطالب، وصار رقم جلوسه ${s.seat} وأُعيد تسلسل أرقام صفه`);return;
+  }
   save();
 }
 function delStudent(id){
@@ -1925,7 +1933,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.25';
+const APP_VERSION='1.0.26';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
