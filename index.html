@@ -1621,7 +1621,8 @@ function settingsExtra(){
    <label class="f">العام (هـ)<input id="ny" value="${esc(S.school.term==='الثالث'?String((+S.school.year||0)+1):S.school.year)}"></label>
    <label class="f">تاريخ أول يوم اختبار (اختياري)<input id="nd" dir="ltr" placeholder="15/07/1447"></label>
    <button class="btn" style="align-self:flex-end" onclick="rollover()">ترحيل</button></div></div>
-  <div class="card"><h2>تعليمات مع الجدول</h2><p class="hint">تُطبع تحت جدول الاختبارات، وكل سطر بند مستقل. عدّلها كما تشاء، وامسح النص كله إن لم ترد طباعة تعليمات.</p>
+  <div class="card"><h2>تعليمات مع الجدول</h2>
+   <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:6px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px" ${S.texts.schedOff?'':'checked'} onchange="S.texts.schedOff=!this.checked;save()"> إظهار التعليمات في طباعة الجدول</label><p class="hint">تُطبع تحت جدول الاختبارات، وكل سطر بند مستقل. عدّلها كما تشاء، وامسح النص كله إن لم ترد طباعة تعليمات.</p>
    <textarea rows="10" style="width:100%" onchange="S.texts.sched=this.value;save()">${esc(schedNotes())}</textarea>
    <div class="bar" style="margin-top:8px"><button class="btn sec sm" onclick="if(confirm('استرجاع النص الأصلي للتعليمات؟')){delete S.texts.sched;save();render()}">استرجاع النص الأصلي</button></div></div>
   <div class="card"><h2>نص تعميم تعليمات سير الاختبارات</h2><p class="hint">كل سطر فقرة مستقلة. «# » في أول السطر عنوان رئيس، «## » عنوان فرعي، السطر الذي يبدأ برقم بند مرقّم، «•» نقطة، «◦» نقطة فرعية داخل البند، والسطر الذي فيه « | » صف في جدول (الحالة | الإجراء). توقيع المدير وبيان العلم وجدول توقيع المعلمين تُضاف تلقائياً.</p>
@@ -1753,6 +1754,7 @@ function dInstrOld(){
 const SCHED_DEF="الحضور قبل بدء الاختبار بوقت كافٍ (ربع ساعة مثلًا)، ومعرفة رقم الجلوس واللجنة مسبقًا.\nموعد انصراف الطلاب بعد الاختبار، ومسؤولية ولي الأمر عن استلام ابنه في الوقت المحدد.\nالكتابة بالقلم الرصاص متاح فقط للصفوف الأول والثاني والثالث الابتدائي، وبقية الصفوف الكتابة فقط بالقلم الأزرق الذي لا يمسح ولا يُستخدم الطامس.\nإحضار الأدوات كاملة (أقلام، مسطرة، أدوات هندسية)، ولا تُستعار الأدوات داخل اللجنة.\nالآلة الحاسبة مسموحة للصف الثالث المتوسط والثانوي، بشرط ألا تكون قابلة للبرمجة أو تخزين المعلومات.\nلا يحمل الطالب أي ورقة أو كتاب إلى قاعة الاختبار.\nيُمنع منعًا باتًا دخول الجوال والساعات الذكية وما في حكمها.\nيدوّن الطالب اسمه وصفه على ورقة الإجابة، ويوقّع على كشف تسليم أوراق الإجابة.\nقراءة الأسئلة كاملة قبل الإجابة ومراجعة الورقة قبل تسليمها.";
 const schedNotes=()=>S.texts.sched==null?SCHED_DEF:S.texts.sched;
 function schedBox(){
+  if(S.texts.schedOff)return '';
   const l=String(schedNotes()).split(/\r?\n/).map(x=>x.replace(/^\s*[•▪●◦*\-]\s*/,'').trim()).filter(Boolean);
   return l.length?`<div class="snotes"><b>تعليمات للطالب وولي الأمر</b><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
 }
@@ -1963,7 +1965,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.28';
+const APP_VERSION='1.0.29';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
