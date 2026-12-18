@@ -292,6 +292,15 @@ function fem(h){
   FEMR.forEach(([a,b])=>{h=h.replace(a,b)});
   return h.replace(/\u0001(\d+)\u0002/g,(_,i)=>names[+i]);
 }
+/* شعب الصف: مدمجة (الافتراضي) أو كل شعبة توزَّع وحدها. مفتاح التوزيع S.dist هو الصف أو «الصف|الشعبة» */
+const isSplit=gid=>!!(S.split&&S.split[gid]);
+const secOf=s=>String(s.klass||'').trim();
+const secsOf=gid=>[...new Set(S.students.filter(s=>s.gradeId===gid).map(secOf))].sort((a,b)=>a.localeCompare(b,'ar',{numeric:true}));
+const dkeyOf=(gid,k)=>isSplit(gid)?gid+'|'+k:gid;
+const dkey=s=>dkeyOf(s.gradeId,secOf(s));
+const units=gid=>(isSplit(gid)?secsOf(gid):[null]).map(k=>({k,key:k===null?gid:gid+'|'+k,list:()=>inGrade(gid).filter(s=>k===null||secOf(s)===k)}));
+const allUnits=()=>usedGrades().flatMap(g=>units(g.id));
+const secCmp=(a,b)=>isSplit(a.gradeId)?secOf(a).localeCompare(secOf(b),'ar',{numeric:true}):0;
 function fix(){
   S.school.gender=S.school.gender||'بنين';S.school.deputy=S.school.deputy||'';
   S.label=Object.assign({mode:'grid',cols:3,rows:8,vendor:'Avery A4/A5',prod:0,border:true},S.label);
@@ -299,10 +308,9 @@ function fix(){
   S.customLabels=S.customLabels||[];
   if(typeof fix2==='function')fix2();
   // مطابقة توزيع الطلاب الفعلي مع جدول التوزيع دائماً
-  S.grades.forEach(g=>{
-    const l=S.students.filter(s=>s.gradeId===g.id);if(!l.length)return;
-    const planned=S.committees.reduce((a,c)=>a+dget(g.id,c.id),0);
-    const off=S.committees.some(c=>l.filter(s=>s.committeeId===c.id).length!==(planned<=l.length?dget(g.id,c.id):-1))||l.some(s=>s.committeeId&&!cOf(s.committeeId));
+  usedGrades().forEach(g=>{
+    const off=units(g.id).some(u=>{const l=u.list(),planned=S.committees.reduce((a,c)=>a+dget(u.key,c.id),0);
+      return S.committees.some(c=>l.filter(s=>s.committeeId===c.id).length!==(planned<=l.length?dget(u.key,c.id):-1))||l.some(s=>s.committeeId&&!cOf(s.committeeId))});
     if(off)applyGrade(g.id);
   });
 }
@@ -358,7 +366,7 @@ function sample(){
   const a=['محمد','أحمد','عبدالله','سعيد','خالد','فهد','سلطان','ناصر','علي','ماجد','تركي','فيصل','سالم','حسن','إبراهيم','يوسف','عمر','بندر','راشد','صالح'],
         fam=['الزهراني','الغامدي','المالكي','العمري','الشهري','القرني'];
   const r=x=>x[Math.floor(Math.random()*x.length)];
-  S.students=[];S.committees=[];S.dist={};
+  S.students=[];S.committees=[];S.dist={};S.split={};
   const counts=[22,18,28,15,16,19,20,20,21];
   S.grades.forEach((g,i)=>{for(let k=0;k<counts[i];k++)S.students.push({id:uid(),name:`${r(a)} ${r(a)} ${r(a)} ${r(fam)}`,nid:'11'+String(Math.floor(Math.random()*1e8)).padStart(8,'0'),gradeId:g.id,klass:k%2?'ب':'أ',seat:null,committeeId:null})});
   genSeats(true,true);oneEach(true);
@@ -401,7 +409,7 @@ function rRows(){
 // إعادة تسلسل أرقام صف حسب ترتيب اللجان (الطالب المنقول m يوضع بعد زملاء صفه في لجنته)؛ تعيد عدد الأرقام التي تغيّرت
 function reseqGrade(gid,m){
   const g=gOf(gid),ci=x=>{const k=S.committees.findIndex(c=>c.id===x.committeeId);return k<0?1e6:k};
-  const l=S.students.filter(x=>x.gradeId===gid&&x.seat).sort((a,b)=>ci(a)-ci(b)||(a===m)-(b===m)||a.seat-b.seat);
+  const l=S.students.filter(x=>x.gradeId===gid&&x.seat).sort((a,b)=>secCmp(a,b)||ci(a)-ci(b)||(a===m)-(b===m)||a.seat-b.seat);
   if(!l.length)return 0;
   const base=Math.min(+g.seatStart||+l[0].seat,...l.map(x=>+x.seat));let n=0;
   l.forEach((x,i)=>{if(+x.seat!==base+i)n++;x.seat=base+i});return n;
@@ -413,9 +421,9 @@ function reseqAll(){
 }
 function setCom(id,cid){
   const s=S.students.find(x=>x.id===id);
-  if(s.committeeId)dset(s.gradeId,s.committeeId,dget(s.gradeId,s.committeeId)-1);
+  if(s.committeeId)dset(dkey(s),s.committeeId,dget(dkey(s),s.committeeId)-1);
   const from=s.committeeId;s.committeeId=cid||null;
-  if(cid)dset(s.gradeId,cid,dget(s.gradeId,cid)+1);
+  if(cid)dset(dkey(s),cid,dget(dkey(s),cid)+1);
   // نقل طالب مرقَّم إلى لجنة أخرى: يأخذ الرقم التالي لآخر طلاب صفه في اللجنة الجديدة، ويُعاد تسلسل بقية الصف
   if(s.seat&&cid&&cid!==from){
     const old=s.seat;reseqGrade(s.gradeId,s);
@@ -425,7 +433,7 @@ function setCom(id,cid){
 }
 function delStudent(id){
   const s=S.students.find(x=>x.id===id);if(!confirm(`حذف الطالب: ${s.name}؟`))return;
-  if(s.committeeId)dset(s.gradeId,s.committeeId,dget(s.gradeId,s.committeeId)-1);
+  if(s.committeeId)dset(dkey(s),s.committeeId,dget(dkey(s),s.committeeId)-1);
   S.students=S.students.filter(x=>x.id!==id);render();
 }
 function delAll(){if(S.students.length&&confirm('حذف جميع الطلاب؟')){S.students=[];S.dist={};render()}}
@@ -447,7 +455,7 @@ function saveStudent(id){
   if(seat&&S.students.some(x=>x.seat===seat&&x.id!==id)){alert('رقم الجلوس مستخدم لطالب آخر');return}
   let s=S.students.find(x=>x.id===id);
   if(!s){s={id:uid(),committeeId:null};S.students.push(s)}
-  else if(s.gradeId!==gradeId&&s.committeeId){dset(s.gradeId,s.committeeId,dget(s.gradeId,s.committeeId)-1);dset(gradeId,s.committeeId,dget(gradeId,s.committeeId)+1)}
+  else if(s.committeeId){const o=dkey(s),n=dkeyOf(gradeId,$('s_k').value.trim()),c=s.committeeId;if(o!==n){dset(o,c,dget(o,c)-1);dset(n,c,dget(n,c)+1)}}
   Object.assign(s,{name,nid:$('s_nid').value.trim(),gradeId,klass:$('s_k').value.trim(),seat});
   $('dlg').close();render();
 }
@@ -457,6 +465,7 @@ function genSeats(alpha,silent){
   S.grades.forEach(g=>{
     const l=S.students.filter(s=>s.gradeId===g.id);
     if(alpha)l.sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+    l.sort(secCmp);
     l.forEach((s,i)=>s.seat=g.seatStart+i);
   });
   applyDist();
@@ -797,18 +806,28 @@ function rCommittees(){
    <table class="t" style="max-width:800px"><tr><th>اسم اللجنة</th><th>مقر اللجنة</th><th>عدد الطلاب</th><th></th></tr>
    ${cs.map((c,i)=>`<tr><td><input value="${esc(c.name)}" onchange="S.committees[${i}].name=this.value;save()"></td><td><input value="${esc(c.place)}" placeholder="مثال: المصادر" onchange="S.committees[${i}].place=this.value;save()"></td><td id="cnt_${c.id}">${colTot(c.id)}</td><td><button class="btn dan sm" onclick="delCom('${c.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="4" style="color:var(--mut);padding:18px">لم تُضف لجان بعد</td></tr>'}</table></div>
   <div class="card"><h2>توزيع الصفوف على اللجان</h2>
-   <p class="hint">اكتب عدد طلاب كل صف في كل لجنة. لتقسيم صف بالتساوي: ضع أي رقم في لجانه ثم اضغط «تقسيم». يُوزَّع الطلاب تلقائياً مع كل تعديل حسب تسلسل أرقام الجلوس، وتتحدث أعداد اللجان في الجدول الأعلى مباشرة.</p>
+   <p class="hint">اكتب عدد طلاب كل صف في كل لجنة. لتقسيم صف بالتساوي: ضع أي رقم في لجانه ثم اضغط «تقسيم». للصف ذي الشعب: ألغِ «دمج» لتوزيع كل شعبة وحدها بأرقام جلوس متتالية. يُوزَّع الطلاب تلقائياً مع كل تعديل حسب تسلسل أرقام الجلوس، وتتحدث أعداد اللجان في الجدول الأعلى مباشرة.</p>
    ${!gs.length||!cs.length?`<p class="hint">${cs.length?'':'أضف اللجان من الأعلى. '}${gs.length?'':'يظهر جدول التوزيع بعد إضافة الطلاب من تبويب «الطلاب وأرقام الجلوس».'}</p>`:`
-   <div class="scroll"><table class="t"><thead><tr><th>الصف</th>${cs.map(c=>`<th>${esc(c.name)}<br><small>${esc(c.place)}</small></th>`).join('')}<th>عدد الصف</th><th>المتبقي</th><th></th></tr></thead>
-   <tbody>${gs.map(g=>`<tr><td class="r"><b>${esc(g.name)}</b></td>${cs.map(c=>`<td><input class="n" type="number" min="0" value="${dget(g.id,c.id)||''}" oninput="dset('${g.id}','${c.id}',+this.value);applyGrade('${g.id}');save();totals()"></td>`).join('')}<td>${inGrade(g.id).length}</td><td id="rem_${g.id}"></td><td><button class="btn sec sm" onclick="splitRow('${g.id}')">تقسيم</button></td></tr>`).join('')}
-   <tr><th>المجموع</th>${cs.map(c=>`<th id="tot_${c.id}"></th>`).join('')}<th>${S.students.length}</th><th></th><th></th></tr></tbody></table></div>
+   <div class="scroll"><table class="t"><thead><tr><th>الصف</th><th>دمج الشعب</th>${cs.map(c=>`<th>${esc(c.name)}<br><small>${esc(c.place)}</small></th>`).join('')}<th>عدد الصف</th><th>المتبقي</th><th></th></tr></thead>
+   <tbody>${distRows(gs,cs)}
+   <tr><th>المجموع</th><th></th>${cs.map(c=>`<th id="tot_${c.id}"></th>`).join('')}<th>${S.students.length}</th><th></th><th></th></tr></tbody></table></div>
    <div class="bar" style="margin-top:14px"><span id="unst"></span></div>`}
   </div>`;
   if(gs.length&&cs.length)totals();
 }
-const colTot=cid=>S.grades.reduce((a,g)=>a+dget(g.id,cid),0);
+function distRows(gs,cs){
+  let n=0;
+  const cells=(u,gid)=>{const i=n++;return `${cs.map(c=>`<td><input class="n" type="number" min="0" value="${dget(u.key,c.id)||''}" data-k="${esc(u.key)}" oninput="dset(this.dataset.k,'${c.id}',+this.value);applyGrade('${gid}');save();totals()"></td>`).join('')}<td>${u.list().length}</td><td id="rem_${i}"></td><td><button class="btn sec sm" data-k="${esc(u.key)}" onclick="splitRow(this.dataset.k)">تقسيم</button></td>`};
+  return gs.map(g=>{
+    const sp=isSplit(g.id),chk=sp||secsOf(g.id).length>1?`<label style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer"><input type="checkbox" style="width:18px;height:18px;margin:0;flex:none" ${sp?'':'checked'} onchange="setMerge('${g.id}',this.checked)"> دمج</label>`:'<span style="color:var(--mut)">—</span>';
+    if(!sp)return `<tr><td class="r"><b>${esc(g.name)}</b></td><td>${chk}</td>${cells(units(g.id)[0],g.id)}</tr>`;
+    return `<tr><td class="r"><b>${esc(g.name)}</b></td><td>${chk}</td><td colspan="${cs.length+3}" class="r" style="color:var(--mut)">كل شعبة توزَّع وحدها</td></tr>`
+      +units(g.id).map(u=>`<tr style="background:rgba(127,127,127,.08)"><td class="r">↳ ${u.k?'شعبة '+esc(u.k):'بدون شعبة'}</td><td></td>${cells(u,g.id)}</tr>`).join('');
+  }).join('');
+}
+const colTot=cid=>allUnits().reduce((a,u)=>a+dget(u.key,cid),0);
 function totals(){
-  usedGrades().forEach(g=>{const r=inGrade(g.id).length-S.committees.reduce((a,c)=>a+dget(g.id,c.id),0);const e=$('rem_'+g.id);if(e){e.textContent=r;e.className=r?'bad':'ok'}});
+  allUnits().forEach((u,i)=>{const r=u.list().length-S.committees.reduce((a,c)=>a+dget(u.key,c.id),0);const e=$('rem_'+i);if(e){e.textContent=r;e.className=r?'bad':'ok'}});
   S.committees.forEach(c=>{const e=$('tot_'+c.id);if(e)e.textContent=colTot(c.id);const n=$('cnt_'+c.id);if(n)n.textContent=colTot(c.id)});
   const un=S.students.filter(s=>!s.committeeId).length,u=$('unst');
   if(u){u.className=un?'bad':'ok';u.textContent=un?`${un} طالب بلا لجنة`:'جميع الطلاب موزعون على اللجان'}
@@ -828,19 +847,29 @@ function oneEach(silent){
   const gs=usedGrades();if(!gs.length){toast('أضف الطلاب أولاً');return}
   if(!silent&&Object.keys(S.dist).length&&!confirm('سيُستبدل جدول التوزيع الحالي بحيث يكون كل صف في لجنة مستقلة. متابعة؟'))return;
   while(S.committees.length<gs.length)addCom(true);
-  S.dist={};gs.forEach((g,i)=>dset(g.id,S.committees[i].id,inGrade(g.id).length));
+  S.dist={};gs.forEach((g,i)=>units(g.id).forEach(u=>dset(u.key,S.committees[i].id,u.list().length)));
   if(!silent){applyDist(true);render()}
 }
-function splitRow(gid){
-  const cs=S.committees.filter(c=>dget(gid,c.id)>0);
-  if(!cs.length){toast('ضع أي رقم في لجان هذا الصف أولاً ثم اضغط «تقسيم»');return}
-  const n=inGrade(gid).length,b=Math.floor(n/cs.length);
-  cs.forEach((c,i)=>dset(gid,c.id,b+(i<n%cs.length?1:0)));applyGrade(gid);render();
+function splitRow(key){
+  const cs=S.committees.filter(c=>dget(key,c.id)>0);
+  if(!cs.length){toast('ضع أي رقم في لجان هذا السطر أولاً ثم اضغط «تقسيم»');return}
+  const u=allUnits().find(x=>x.key===key),n=u.list().length,b=Math.floor(n/cs.length);
+  cs.forEach((c,i)=>dset(key,c.id,b+(i<n%cs.length?1:0)));applyGrade(key.split('|')[0]);render();
 }
 function applyGrade(gid){
-  const l=inGrade(gid);let i=0;
-  S.committees.forEach(c=>{for(let k=dget(gid,c.id);k>0&&i<l.length;k--)l[i++].committeeId=c.id});
-  for(;i<l.length;i++)l[i].committeeId=null;
+  units(gid).forEach(u=>{const l=u.list();let i=0;
+    S.committees.forEach(c=>{for(let k=dget(u.key,c.id);k>0&&i<l.length;k--)l[i++].committeeId=c.id});
+    for(;i<l.length;i++)l[i].committeeId=null});
+}
+function setMerge(gid,merged){
+  const g=gOf(gid),l=S.students.filter(s=>s.gradeId===gid),numbered=l.some(s=>s.seat);
+  if(!confirm((merged?'دمج شعب ':'فصل شعب ')+g.name+(numbered?': سيُعاد ترقيم أرقام جلوس هذا الصف ('+(merged?'أبجدياً للصف كله':'كل شعبة متتالية')+')، وقد تتغير لجان بعض طلابه مع بقاء أعداد اللجان. يلزم إعادة طباعة ما طُبع له. متابعة؟':'. متابعة؟'))){render();return}
+  S.split=S.split||{};
+  Object.keys(S.dist).forEach(k=>{if(k===gid||k.startsWith(gid+'|'))delete S.dist[k]});
+  if(merged)delete S.split[gid];else S.split[gid]=true;
+  l.forEach(s=>{if(s.committeeId)dset(dkey(s),s.committeeId,dget(dkey(s),s.committeeId)+1)});
+  if(numbered)[...l].sort((a,b)=>secCmp(a,b)||a.name.localeCompare(b.name,'ar')).forEach((s,i)=>s.seat=(+g.seatStart||1)+i);
+  applyGrade(gid);render();
 }
 function applyDist(){usedGrades().forEach(g=>applyGrade(g.id))}
 
@@ -1965,7 +1994,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.29';
+const APP_VERSION='1.0.30';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
