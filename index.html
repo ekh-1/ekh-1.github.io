@@ -147,8 +147,10 @@ table.t.sch tr.p2>td.ec{background:#f6faf8}
 .tasks{font-size:11pt;line-height:1.75;text-align:justify;margin:4px 0;padding-inline-start:24px}
 .page .ih1{font-family:"KufiStandardGK","Noto Kufi Arabic","Geeza Pro",Tahoma,sans-serif;font-size:12.5pt;font-weight:700;color:#0b5247;margin:9px 0 4px;padding:1px 8px 3px;border-inline-start:4px solid #0b5247;border-bottom:1px solid #0b5247;background:#eef5f3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page .ih2{font-family:"KufiStandardGK","Noto Kufi Arabic","Geeza Pro",Tahoma,sans-serif;font-size:11pt;font-weight:700;margin:7px 0 2px;text-decoration:underline;text-underline-offset:4px}
-.page.instr .tx{margin:3px 0;line-height:1.75;font-size:11pt}.page.instr .tasks{line-height:1.65}.page.instr ul.ib{list-style:disc;padding-inline-start:22px}.page.instr .tasks .sub{padding-inline-start:14px}
-.page.instr table.icase{font-size:10.5pt;margin:3px 0}.page.instr table.icase td{text-align:justify;line-height:1.55;padding:2px 6px}.page.instr table.icase th{padding:2px 5px}
+.page.instr .tx{margin:2px 0;line-height:1.5;font-size:10pt}.page.instr .tasks{font-size:10pt;line-height:1.45;margin:2px 0}
+.page.instr .ih1{font-size:11.5pt;margin:5px 0 3px;padding:0 8px 2px}.page.instr .ih2{font-size:10.5pt;margin:4px 0 1px}
+.page.instr+.page.instr>.hd,.page.instr+.page.instr>.ht{height:0;overflow:hidden;margin:0;padding:0;border:0}.page.instr ul.ib{list-style:disc;padding-inline-start:22px}.page.instr .tasks .sub{padding-inline-start:14px}
+.page.instr table.icase{font-size:9.5pt;margin:3px 0}.page.instr table.icase td{text-align:justify;line-height:1.4;padding:1px 6px}.page.instr table.icase th{padding:2px 5px}
 .page.instr .isg{text-align:left;font-weight:700;line-height:2;margin:5px 0 2px;padding-inline-end:6mm}
 div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 .big{font-size:13pt}.big td,.big th{padding:8px}
@@ -932,8 +934,9 @@ function paginate(){
     const group=[first];let sec=first,guard=0;
     if(used(first)<=FULL)return;
     // يُحاوَل دائماً إبقاء المحتوى في صفحة واحدة بضغط الأسطر والخط تدريجياً، ولا يُقسَّم إلا إذا تعذّر ذلك
-    for(const c of ['tight','tight t2','tight t2 t3','tight t2 t3 t4']){first.className='page flow '+c;if(used(first)<=FULL)return}
-    first.className='page flow';
+    const base=first.className;
+    for(const c of ['tight','tight t2','tight t2 t3','tight t2 t3 t4']){first.className=base+' '+c;if(used(first)<=FULL)return}
+    first.className=base;
     while(used(sec)>LIM&&guard++<8){
       const nx=document.createElement('section');nx.className=sec.className;
       const hd=[...sec.children].filter(e=>e.classList.contains('hd')||e.classList.contains('ht')),nh=hd.length;
@@ -1707,7 +1710,7 @@ function dInstr(){
    <p class="ih1" style="text-align:center">بيان العلم والتوقيع</p>
    <p class="tx">أقر أنا الموقع أدناه بأنني اطلعت على تعليمات الاختبارات والتصحيح واللجان الواردة في هذا التعميم، وألتزم بالعمل بموجبها.</p>
    ${ts.length?`<table class="pt" style="font-size:10.5pt"><tr><th style="width:5%">م</th><th>الاسم</th><th style="width:15%">التوقيع</th><th style="width:5%">م</th><th>الاسم</th><th style="width:15%">التوقيع</th></tr>
-   ${Array.from({length:half},(_,i)=>`<tr><td>${i+1}</td><td class="r">${esc(ts[i].name)}</td><td style="height:7.5mm"></td><td>${ts[i+half]?i+half+1:''}</td><td class="r">${esc(ts[i+half]?ts[i+half].name:'')}</td><td></td></tr>`).join('')}</table>`:''}</section>`;
+   ${Array.from({length:half},(_,i)=>`<tr><td>${i+1}</td><td class="r">${esc(ts[i].name)}</td><td style="height:6.5mm"></td><td>${ts[i+half]?i+half+1:''}</td><td class="r">${esc(ts[i+half]?ts[i+half].name:'')}</td><td></td></tr>`).join('')}</table>`:''}</section>`;
 }
 function dInstrOld(){
   const lines=String(S.texts.instr||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let h='',open=false;
@@ -1921,7 +1924,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.23';
+const APP_VERSION='1.0.24';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
