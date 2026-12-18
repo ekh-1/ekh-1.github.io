@@ -90,6 +90,8 @@ table.pt.roll th,table.pt.roll td{padding-top:1px;padding-bottom:1px;line-height
 .pt th,.pt td{border:1px solid #000;padding:4px 6px;text-align:center}
 .pt th{background:#e6e6e6}
 .pt td.r{text-align:right}
+.page table.pt.slim td,.page table.pt.slim tbody th{line-height:1.35!important;padding-top:1px;padding-bottom:1px}
+.page .snotes{margin-top:3mm;border:1px solid #000;border-radius:2mm;padding:1.5mm 4mm;font-size:10pt;line-height:1.55;text-align:right}.page .snotes>b{display:block;text-align:center;font-size:1.1em}.page .snotes ul{margin:0;padding-inline-start:5mm;columns:2;column-gap:10mm}.page .snotes li{break-inside:avoid}
 .pt tr.gsep>td{border-top:2.6pt solid #000}
 .pt tr{break-inside:avoid}
 .info{margin-bottom:8px}
@@ -940,7 +942,7 @@ function rSheets(){
   st.textContent=sp?`@page{size:${sp.W}mm ${sp.H}mm;margin:0}`:LAND.has(P.doc)?'@page{size:A4 landscape;margin:8mm}':'@page{size:A4;margin:10mm}';
   let html=DOCFN[P.doc]();if(html&&FEM())html=fem(html);
   $('sheets').innerHTML=html||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد بيانات كافية لهذا النموذج. أكمل البيانات اللازمة في التبويبات السابقة (الطلاب، اللجان، المعلمون، جدول الاختبارات).</div>`;
-  paginate();fitNames();fitNw();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames()});
+  paginate();fitNames();fitNw();fitNotes();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames()});
 }
 // عمود الاسم ينتهي بعد أطول اسم موجود بمسافة حرفين فقط، والفائض يوزَّع على بقية الأعمدة بنسبة عرضها
 // تقسيم القرار الطويل إلى صفحات: كل صفحة تبدأ بنفس الكليشة والعنوان وتنتهي بـ«الصفحة كذا من كذا»
@@ -1619,6 +1621,9 @@ function settingsExtra(){
    <label class="f">العام (هـ)<input id="ny" value="${esc(S.school.term==='الثالث'?String((+S.school.year||0)+1):S.school.year)}"></label>
    <label class="f">تاريخ أول يوم اختبار (اختياري)<input id="nd" dir="ltr" placeholder="15/07/1447"></label>
    <button class="btn" style="align-self:flex-end" onclick="rollover()">ترحيل</button></div></div>
+  <div class="card"><h2>تعليمات مع الجدول</h2><p class="hint">تُطبع تحت جدول الاختبارات، وكل سطر بند مستقل. عدّلها كما تشاء، وامسح النص كله إن لم ترد طباعة تعليمات.</p>
+   <textarea rows="10" style="width:100%" onchange="S.texts.sched=this.value;save()">${esc(schedNotes())}</textarea>
+   <div class="bar" style="margin-top:8px"><button class="btn sec sm" onclick="if(confirm('استرجاع النص الأصلي للتعليمات؟')){delete S.texts.sched;save();render()}">استرجاع النص الأصلي</button></div></div>
   <div class="card"><h2>نص تعميم تعليمات سير الاختبارات</h2><p class="hint">كل سطر فقرة مستقلة. «# » في أول السطر عنوان رئيس، «## » عنوان فرعي، السطر الذي يبدأ برقم بند مرقّم، «•» نقطة، «◦» نقطة فرعية داخل البند، والسطر الذي فيه « | » صف في جدول (الحالة | الإجراء). توقيع المدير وبيان العلم وجدول توقيع المعلمين تُضاف تلقائياً.</p>
    <textarea rows="18" style="width:100%" onchange="S.texts.instr=this.value;save()">${esc(S.texts.instr)}</textarea>
    <div class="bar" style="margin-top:8px"><button class="btn sec sm" onclick="if(confirm('استرجاع النص الأصلي للتعميم؟')){S.texts.instr=TXT.instr;render()}">استرجاع النص الأصلي</button></div></div>`;
@@ -1744,11 +1749,25 @@ function dInstrOld(){
   ${ts.length?`<table class="pt" style="font-size:10.5pt;margin-top:6mm"><tr><th style="width:5%">م</th><th>الاسم</th><th style="width:15%">التوقيع</th><th style="width:5%">م</th><th>الاسم</th><th style="width:15%">التوقيع</th></tr>
   ${Array.from({length:half},(_,i)=>`<tr><td>${i+1}</td><td class="r">${esc(ts[i].name)}</td><td></td><td>${ts[i+half]?i+half+1:''}</td><td class="r">${esc(ts[i+half]?ts[i+half].name:'')}</td><td></td></tr>`).join('')}</table>`:''}</section>`;
 }
+// تعليمات تُطبع تحت جدول الاختبارات (تفريغ المربع يلغيها)
+const SCHED_DEF="الحضور قبل بدء الاختبار بوقت كافٍ (ربع ساعة مثلًا)، ومعرفة رقم الجلوس واللجنة مسبقًا.\nموعد انصراف الطلاب بعد الاختبار، ومسؤولية ولي الأمر عن استلام ابنه في الوقت المحدد.\nالكتابة بالقلم الرصاص متاح فقط للصفوف الأول والثاني والثالث الابتدائي، وبقية الصفوف الكتابة فقط بالقلم الأزرق الذي لا يمسح ولا يُستخدم الطامس.\nإحضار الأدوات كاملة (أقلام، مسطرة، أدوات هندسية)، ولا تُستعار الأدوات داخل اللجنة.\nالآلة الحاسبة مسموحة للصف الثالث المتوسط والثانوي، بشرط ألا تكون قابلة للبرمجة أو تخزين المعلومات.\nلا يحمل الطالب أي ورقة أو كتاب إلى قاعة الاختبار.\nيُمنع منعًا باتًا دخول الجوال والساعات الذكية وما في حكمها.\nيدوّن الطالب اسمه وصفه على ورقة الإجابة، ويوقّع على كشف تسليم أوراق الإجابة.\nقراءة الأسئلة كاملة قبل الإجابة ومراجعة الورقة قبل تسليمها.";
+const schedNotes=()=>S.texts.sched==null?SCHED_DEF:S.texts.sched;
+function schedBox(){
+  const l=String(schedNotes()).split(/\r?\n/).map(x=>x.replace(/^\s*[•▪●◦*\-]\s*/,'').trim()).filter(Boolean);
+  return l.length?`<div class="snotes"><b>تعليمات للطالب وولي الأمر</b><ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+}
+// يبقى الجدول وتعليماته في صفحة أفقية واحدة: يصغر خط التعليمات ثم خط الجدول عند الحاجة
+function fitNotes(){document.querySelectorAll('#sheets .snotes').forEach(n=>{
+  const pg=n.closest('section'),t=pg.querySelector('table.nwfit');
+  const over=()=>{const k=[...pg.children];return k[k.length-1].getBoundingClientRect().bottom-k[0].getBoundingClientRect().top>pg.getBoundingClientRect().width*193/281};
+  t.classList.add('slim');let a=10,b=parseFloat(t.style.fontSize)||12;n.style.fontSize=a+'pt';
+  while(over()&&(a>8||b>8)){if(a>8){a-=.5;n.style.fontSize=a+'pt'}else{b-=.5;t.style.fontSize=b+'pt'}}
+})}
 function dSchedule(){
   const gs=usedGrades();if(!S.days.length||!gs.length)return '';
   return `<section class="page land">${head('جدول الاختبارات',esc(examLine()))}
   <table class="pt fit nwfit" style="font-size:12pt"><thead><tr><th>اليوم والتاريخ</th><th>الفترة</th>${gs.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
-  ${S.days.map((d,i)=>`<tr>${isP2(i)?'':`<th rowspan="${isP2(i+1)&&i+1<S.days.length?2:1}" style="line-height:1.7"><span style="font-size:1.15em">${esc(d.day)}</span>${d.date?`<br><span style="font-weight:400">${dv(d.date)}هـ</span><br><span style="font-weight:400;font-size:.85em">${gregOf(d.date)}</span>`:''}</th>`}<td>${esc(d.period)}</td>${gs.map(g=>{const e=ex(d.id,g.id);return `<td>${e&&e.subj?`<b>${esc(e.subj)}</b><br><small>${esc(e.dur)}<br>${exTime(d,g,true)}</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table>${sign2()}</section>`;
+  ${S.days.map((d,i)=>`<tr>${isP2(i)?'':`<th rowspan="${isP2(i+1)&&i+1<S.days.length?2:1}" style="line-height:1.7"><span style="font-size:1.15em">${esc(d.day)}</span>${d.date?`<br><span style="font-weight:400">${dv(d.date)}هـ</span><br><span style="font-weight:400;font-size:.85em">${gregOf(d.date)}</span>`:''}</th>`}<td>${esc(d.period)}</td>${gs.map(g=>{const e=ex(d.id,g.id);return `<td>${e&&e.subj?`<b>${esc(e.subj)}</b><br><small>${esc(e.dur)}<br>${exTime(d,g,true)}</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table>${schedBox()}${schedBox()?sign2().replace('margin-top:12mm','margin-top:4mm'):sign2()}</section>`;
 }
 function dGraders(){
   const gs=usedGrades();if(!S.days.length||!gs.length)return '';
@@ -1944,7 +1963,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.27';
+const APP_VERSION='1.0.28';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
