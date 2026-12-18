@@ -169,7 +169,15 @@ function edit(i,k,v,el){
   if(!ok){toast(k==='mno'?'رقم وزاري غير صحيح':k==='email'?'بريد غير صحيح':k==='mobile'?'الجوال 10 أرقام ويبدأ بـ 05':'تاريخ غير صحيح');render();return}
   const old=s[k];s[k]=v;busy(el,async()=>{try{await patch('schools/'+s.id,{[k]:v});await publish(s)}catch(e){s[k]=old;render();throw e}render();toast('حُفظ التعديل — يظهر عند المدرسة في تشغيلها التالي')});
 }
-function toggle(i,btn){const s=SCH[i];s.active=!s.active;busy(btn,async()=>{try{await patch('schools/'+s.id,{active:s.active});await publish(s)}catch(e){s.active=!s.active;throw e}render();toast(s.active?'أُعيد تفعيل الاشتراك':'أُوقف الاشتراك')})}
+// تمديد: تُضاف المدة إلى تاريخ الانتهاء الحالي (أو إلى اليوم إن كان منتهياً) — مدة جديدة: تبدأ من اليوم. كلاهما يعيد تفعيل الموقوف.
+function monthsFrom(base,n){const d=new Date(base+'T12:00:00');d.setMonth(d.getMonth()+n);return d.toISOString().slice(0,10)}
+function renew(i,fresh,btn){
+  const s=SCH[i],n=+$('xd'+i).value,t=today(),lbl=(DUR.find(x=>x[0]===n)||[])[1]||n,exp=monthsFrom(fresh||s.expires<t?t:s.expires,n);
+  if(!confirm((fresh?'تحديد مدة جديدة':'تمديد اشتراك')+' «'+(s.name||s.mno)+'» ('+lbl+')؟\nينتهي الاشتراك في '+exp+(s.active?'':' ويُعاد تفعيله')+'.'))return;
+  const old=[s.expires,s.active];s.expires=exp;s.active=true;
+  busy(btn,async()=>{try{await patch('schools/'+s.id,{expires:exp,active:true});await publish(s)}catch(e){[s.expires,s.active]=old;render();throw e}render();toast((fresh?'حُددت مدة جديدة':'مُدّد الاشتراك')+' حتى '+exp)});
+}
+function toggle(i,btn){const s=SCH[i];if(s.active&&!confirm('إيقاف اشتراك «'+(s.name||s.mno)+'»؟ تتوقف المنصة عند المدرسة في تشغيلها التالي، ويمكن إعادة تفعيله لاحقاً.'))return;s.active=!s.active;busy(btn,async()=>{try{await patch('schools/'+s.id,{active:s.active});await publish(s)}catch(e){s.active=!s.active;throw e}render();toast(s.active?'أُعيد تفعيل الاشتراك':'أُوقف الاشتراك')})}
 function del(i,btn){const s=SCH[i];if(!confirm('حذف اشتراك «'+(s.name||s.mno)+'» نهائياً؟ سيتوقف كودها فوراً.'))return;busy(btn,async()=>{await api('DELETE','licenses/'+s.id);await api('DELETE','schools/'+s.id);SCH.splice(i,1);render()})}
 function copy(i){const s=SCH[i],c=`كود تفعيل منصة أعمال الاختبارات: ${s.code}\nيُدخل مع بيانات التسجيل كما أرسلتموها (الرقم الوزاري والبريد والجوال).\nالاشتراك سارٍ حتى ${s.expires}.\nرابط المنصة: https://ekh-1.github.io`;
   (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('نُسخت رسالة الكود'),()=>prompt('انسخ الكود:',s.code))}
@@ -183,14 +191,15 @@ function render(){
    ${q.status==='new'?`<td><select id="rd${i}">${durOpts()}</select></td><td style="white-space:nowrap"><button class="btn sm" onclick="approve(${i},this)">اعتماد وإصدار الكود</button> <button class="btn dan sm" onclick="reject(${i},this)">رفض</button></td>`
     :`<td class="st ${q.status==='approved'?'ok':'off'}">${q.status==='approved'?'معتمد':'مرفوض'}</td><td><button class="btn sec sm" onclick="delReq(${i},this)">إزالة من القائمة</button></td>`}</tr>`).join('')}</table></div>`:'<p class="hint">لا توجد طلبات.</p>';
   const t=today();
-  $('list').innerHTML=SCH.length?`<div class="tw"><table><tr><th>م</th><th>المدرسة</th><th>مدير المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>كود التفعيل</th><th>ينتهي في</th><th>الحالة</th><th></th></tr>
+  $('list').innerHTML=SCH.length?`<div class="tw"><table><tr><th>م</th><th>المدرسة</th><th>مدير المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>كود التفعيل</th><th>ينتهي في</th><th>الحالة</th><th>تمديد / مدة جديدة</th><th></th></tr>
   ${SCH.map((s,i)=>{const st=!s.active?['off','موقوف']:s.expires<t?['exp','منتهٍ']:['ok','سارٍ'];
    return `<tr><td>${i+1}</td><td class="r"><input value="${esc(s.name)}" onchange="edit(${i},'name',this.value,this)"></td><td class="r"><input value="${esc(s.principal||'')}" onchange="edit(${i},'principal',this.value,this)"></td>
    <td class="l"><input dir="ltr" style="width:95px" value="${esc(s.mno)}" onchange="edit(${i},'mno',this.value,this)"></td><td class="l"><input dir="ltr" style="min-width:170px" value="${esc(s.email)}" onchange="edit(${i},'email',this.value,this)"></td><td class="l"><input dir="ltr" style="width:110px" maxlength="10" value="${esc(s.mobile)}" onchange="edit(${i},'mobile',this.value,this)"></td>
    <td class="code">${esc(s.code)} <button class="btn sec sm" onclick="copy(${i})">نسخ</button></td>
    <td><input type="date" value="${esc(s.expires)}" onchange="edit(${i},'expires',this.value,this)"></td>
    <td class="st ${st[0]}">${st[1]}</td>
-   <td style="white-space:nowrap"><button class="btn sec sm" onclick="toggle(${i},this)">${s.active?'إيقاف':'تفعيل'}</button> <button class="btn dan sm" onclick="del(${i},this)">حذف</button></td></tr>`}).join('')}</table></div>`:'<p class="hint">لا توجد مدارس مشتركة بعد.</p>';
+   <td style="white-space:nowrap"><select id="xd${i}">${durOpts()}</select> <button class="btn sm" title="إضافة المدة إلى تاريخ الانتهاء الحالي" onclick="renew(${i},0,this)">تمديد</button> <button class="btn sec sm" title="مدة تبدأ من اليوم بدل المدة الحالية" onclick="renew(${i},1,this)">مدة جديدة</button></td>
+   <td style="white-space:nowrap"><button class="btn ${s.active?'dan':''} sm" onclick="toggle(${i},this)">${s.active?'إيقاف الاشتراك':'إعادة التفعيل'}</button> <button class="btn dan sm" onclick="del(${i},this)">حذف</button></td></tr>`}).join('')}</table></div>`:'<p class="hint">لا توجد مدارس مشتركة بعد.</p>';
 }
 fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(v=>$('vLive').textContent=v.version+(v.notes?' — '+v.notes:''),()=>$('vLive').textContent='—');
 // استعادة الجلسة في التبويب نفسه، وتحديث صندوق الطلبات دورياً
