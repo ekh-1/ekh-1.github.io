@@ -2134,7 +2134,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.52';
+const APP_VERSION='1.0.53';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
@@ -2346,6 +2346,12 @@ async function sendLogin(){
     if(r.ok&&seenGet().at===v.at)localStorage.setItem(SKEY,JSON.stringify({...v,sent:true}))}catch(e){}
 }
 addEventListener('online',sendLogin);setInterval(sendLogin,10*60*1000);
+// في النسخة المنشورة: لا قائمة زر أيمن ولا اختصارات «مصدر الصفحة» و«فحص» وحفظ الصفحة (ردع للمستخدم العادي لا حماية تامة)
+if(GATED){
+  addEventListener('contextmenu',e=>e.preventDefault(),true);
+  addEventListener('keydown',e=>{const k=e.code,m=e.ctrlKey||e.metaKey;
+    if(k==='F12'||(m&&(k==='KeyU'||k==='KeyS'))||(m&&(e.shiftKey||e.altKey)&&['KeyI','KeyJ','KeyC'].includes(k))){e.preventDefault();e.stopPropagation()}},true);
+}
 $('licDlg').addEventListener('cancel',e=>{if($('licDlg').dataset.lock)e.preventDefault()});
 licInit().then(()=>{markLogin();sendLogin();fsInit()});
 </script>
