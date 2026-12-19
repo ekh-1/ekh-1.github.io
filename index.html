@@ -164,7 +164,11 @@ table.t.sch tr.p2>td.ec{background:#f6faf8}
 .page.instr .ih1{font-size:11.5pt;margin:5px 0 3px;padding:0 8px 2px}.page.instr .ih2{font-size:10.5pt;margin:4px 0 1px}
 .page.instr+.page.instr>.hd,.page.instr+.page.instr>.ht{height:0;overflow:hidden;margin:0;padding:0;border:0}.page.instr ul.ib{list-style:disc;padding-inline-start:22px}.page.instr .tasks .sub{padding-inline-start:14px}
 .page.instr table.icase{font-size:9.5pt;margin:3px 0}.page.instr table.icase td{text-align:justify;line-height:1.4;padding:1px 6px}.page.instr table.icase th{padding:2px 5px}
-.page.instr .isg{text-align:left;font-weight:700;line-height:2;margin:5px 0 2px;padding-inline-end:6mm}
+.page.instr .isg{text-align:left;font-weight:700;line-height:1.7;margin:3px 0 1px;padding-inline-end:6mm}
+.page.instr .hd{line-height:1.4;font-size:9pt}.page.instr .hd .hg img{height:15mm}.page.instr .ht{margin:2px 0 4px}
+.page.instr.s1 .tx,.page.instr.s1 .tasks{font-size:9.4pt;line-height:1.34;margin:1px 0}.page.instr.s1 .ih1{font-size:10.5pt;margin:3px 0 2px}.page.instr.s1 .ih2{font-size:9.8pt;margin:2px 0 0}.page.instr.s1 table.icase{font-size:8.8pt}.page.instr.s1 table.icase td{line-height:1.25}.page.instr.s1 table.pt:not(.icase) td{height:5.6mm!important;padding-top:0;padding-bottom:0}.page.instr.s1 table.pt:not(.icase){font-size:9.6pt!important}
+.page.instr.s2 .tx,.page.instr.s2 .tasks{font-size:8.8pt;line-height:1.28;margin:0}.page.instr.s2 .ih1{font-size:10pt;margin:2px 0 1px}.page.instr.s2 .ih2{font-size:9.2pt;margin:1px 0 0}.page.instr.s2 table.icase{font-size:8.3pt}.page.instr.s2 table.icase td{line-height:1.2}.page.instr.s2 table.pt:not(.icase) td{height:5mm!important;padding-top:0;padding-bottom:0}.page.instr.s2 table.pt:not(.icase){font-size:9pt!important;line-height:1.2}
+.page.instr.s3 .tx,.page.instr.s3 .tasks{font-size:8.2pt;line-height:1.22;margin:0}.page.instr.s3 .ih1{font-size:9.2pt;margin:1px 0}.page.instr.s3 .ih2{font-size:8.6pt;margin:0}.page.instr.s3 table.icase{font-size:7.8pt}.page.instr.s3 table.icase td{line-height:1.15;padding:0 4px}.page.instr.s3 table.pt:not(.icase) td{height:4.5mm!important;padding-top:0;padding-bottom:0}.page.instr.s3 table.pt:not(.icase){font-size:8.4pt!important;line-height:1.15}
 div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 .big{font-size:13pt}.big td,.big th{padding:8px}
 .page .sm{font-size:9.5pt;line-height:1.5}
@@ -997,8 +1001,13 @@ function paginate(){
     if(used(first)<=FULL)return;
     // يُحاوَل دائماً إبقاء المحتوى في صفحة واحدة بضغط الأسطر والخط تدريجياً، ولا يُقسَّم إلا إذا تعذّر ذلك
     const base=first.className;
-    for(const c of ['tight','tight t2','tight t2 t3','tight t2 t3 t4']){first.className=base+' '+c;if(used(first)<=FULL)return}
-    first.className=base;
+    if(first.classList.contains('instr')){
+      // التعميم صفحتان: يُصغَّر الخط والمسافات بالقدر اللازم فقط
+      for(const c of ['','s1','s2','s3']){first.className=base+' '+c;if(used(first)<=2*LIM-18*MM)break}
+    }else{
+      for(const c of ['tight','tight t2','tight t2 t3','tight t2 t3 t4']){first.className=base+' '+c;if(used(first)<=FULL)return}
+      first.className=base;
+    }
     while(used(sec)>LIM&&guard++<8){
       const nx=document.createElement('section');nx.className=sec.className;
       const hd=[...sec.children].filter(e=>e.classList.contains('hd')||e.classList.contains('ht')),nh=hd.length;
@@ -2056,7 +2065,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.42';
+const APP_VERSION='1.0.43';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
