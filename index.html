@@ -194,6 +194,15 @@ div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 .cover h2{font-size:19pt;margin:7mm 0 2mm;font-weight:700}
 .cover .cp{font-size:16pt;line-height:1.8}
 .cover .cs{display:inline-block;margin-top:5mm;padding:1.5mm 14mm 2.5mm;font-size:18pt;font-weight:700;color:#fff;background:#0b5247;border-radius:20mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:"KufiStandardGK","Noto Kufi Arabic","Geeza Pro",Tahoma,sans-serif}
+/* وضوح الطباعة: خط أثقل وألوان داكنة لا تبهت مع الطابعة */
+.page{-webkit-print-color-adjust:exact;print-color-adjust:exact;-webkit-text-stroke-width:.18px}
+.page th,.page b,.page h1,.page h2,.page h3,.page .hd,.page .ht,.page .qhd{-webkit-text-stroke-width:0}
+.page table.pt th,.page table.pt td{border-color:#000}
+.page table.pt th{background:#dadada;font-weight:700}
+.page table.pt td.cen{background:#b7eab7}
+.page table.pt.grd td.gx{background:#dcdcdc}.page table.pt.grd .gs{border-top:1px dotted #000}.page table.pt.grd .gs span{color:#000}
+.page .ht b,.page .ih1,.page.qa .qtl{color:#04352c;border-color:#04352c}
+.page table.pt.qt th{background:#00c2c4}
 @page{size:A4;margin:10mm}
 @media print{
   body{background:#fff}
@@ -2066,7 +2075,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.44';
+const APP_VERSION='1.0.45';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
