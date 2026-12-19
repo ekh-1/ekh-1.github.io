@@ -2134,7 +2134,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.51';
+const APP_VERSION='1.0.52';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
@@ -2249,7 +2249,7 @@ function licStore(l,r){
 function licName(k){const l=GATED&&licGet();return l&&l.code&&l[k||'school']||''}
 {const _render=render;render=function(){const n=licName(),m=licName('principal');if(S.school){if(n&&S.school.name!==n)S.school.name=n;if(m&&S.school.principal!==m)S.school.principal=m}_render()}}
 function licBadge(){const b=$('licb'),l=licGet();b.hidden=!GATED||!l||!l.code;if(l)b.textContent='الاشتراك حتى '+(l.expires||'—')}
-function licInfo(){const l=licGet();if(!l)return;if(confirm(`المدرسة: ${l.school||'—'}\nمدير المدرسة: ${l.principal||'—'}\nالرقم الوزاري: ${l.mno}\nالبريد الإلكتروني: ${l.email}\nالجوال: ${l.mobile}\nالاشتراك سارٍ حتى: ${l.expires||'—'}\nآخر تحقق: ${new Date(l.lastOk).toLocaleString('ar-SA-u-ca-gregory-nu-latn')}\n\nهل تريد إدخال كود تفعيل آخر؟`))licScreen('',true)}
+function licInfo(){const l=licGet();if(!l)return;if(confirm(`المدرسة: ${l.school||'—'}\nمدير المدرسة: ${l.principal||'—'}\nالرقم الوزاري: ${l.mno}\nالبريد الإلكتروني: ${l.email}\nالجوال: ${l.mobile}\nآخر دخول سابق: ${seenText(seenGet().prev)}\nالاشتراك سارٍ حتى: ${l.expires||'—'}\nآخر تحقق: ${new Date(l.lastOk).toLocaleString('ar-SA-u-ca-gregory-nu-latn')}\n\nهل تريد إدخال كود تفعيل آخر؟`))licScreen('',true)}
 let licDone=()=>{};
 function licScreen(msg,canClose){
   const d=$('licDlg'),l=licGet()||{},v=k=>esc(l[k]||''),LK=l.mno?'readonly':'';   // بعد التسجيل تُجمَّد البيانات
@@ -2335,8 +2335,19 @@ async function licInit(){
     licScreen('يلزم الاتصال بالإنترنت للتحقق من الاشتراك عند التشغيل. اتصل ثم اضغط «تفعيل».');return wait}
   licScreen(LMSG[r.st]);return wait;
 }
+// آخر دخول: يُحفظ على الجهاز عند كل تشغيل، ويُرسل إلى لوحة المدير (التاريخ والوقت فقط) عند توفر الإنترنت
+const SKEY='exams-lastlogin';
+const seenGet=()=>{try{return JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){return {}}};
+const seenText=t=>t?new Date(t).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'—';
+function markLogin(){const l=GATED&&licGet();if(!l||!l.code)return;localStorage.setItem(SKEY,JSON.stringify({at:new Date().toISOString(),prev:seenGet().at||'',sent:false}))}
+async function sendLogin(){
+  const l=GATED&&licGet(),v=seenGet();if(!l||!l.code||!v.at||v.sent||!FB.projectId)return;
+  try{const r=await fetch(cUrl('seen/'+await licId(l.code))+'?key='+FB.apiKey,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(cEnc({at:v.at}))});
+    if(r.ok&&seenGet().at===v.at)localStorage.setItem(SKEY,JSON.stringify({...v,sent:true}))}catch(e){}
+}
+addEventListener('online',sendLogin);setInterval(sendLogin,10*60*1000);
 $('licDlg').addEventListener('cancel',e=>{if($('licDlg').dataset.lock)e.preventDefault()});
-licInit().then(fsInit);
+licInit().then(()=>{markLogin();sendLogin();fsInit()});
 </script>
 </body>
 </html>
