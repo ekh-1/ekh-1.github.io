@@ -110,6 +110,7 @@ table.pt.roll th,table.pt.roll td{padding-top:1px;padding-bottom:1px;line-height
 .page.qr>table{width:99.4%;margin-inline:auto}.page.qr .qhd img{height:15mm}.page.qr .qln{margin:1.5mm 0 3mm}
 .page table.pt.qrtb{font-size:10pt;line-height:1.35}.page table.pt.qrtb th{background:#d9fbfb;font-weight:700}.page table.pt.qrtb td{height:8.5mm;text-align:center;vertical-align:middle;padding:1px 3px}.page table.pt.qrtb td.dt{white-space:nowrap;font-size:9.5pt}.page table.pt.qrtb .sp{border-inline-start:2.2px solid #000}
 .page .qr3 .qrtb tbody{border-top:2.2px solid #000}.qr3d{font-size:10pt;margin:2.5mm 2mm 0}
+.qrtb th.qr4g{text-align:right;padding:1mm 3mm;background:#bfeeee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .qr2s{display:flex;justify-content:space-between;font-weight:700;margin:5mm 2mm 0}
 .qrn{text-align:center;font-size:9pt;margin-top:2mm}
 .page table.pt.qt{margin:1.5mm 0;font-size:10.5pt}.page.qa table.pt.qt td,.page.qa table.pt.qt th{padding-top:1px;padding-bottom:1px;line-height:1.35}.page table.pt.qt th{background:#00cfd0;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -935,7 +936,7 @@ const DOCS={
   delivery:'كشف تسليم أوراق الإجابة في اللجنة',
   seats:'كشف أرقام الجلوس حسب الصف',
   qassign:'تكليف وضع الأسئلة لغير المركزية',qalt:'تكليف وضع أسئلة البديل للمركزي',qall:'طباعة جميع تكليفات الأسئلة',qteach:'تكليفات جميع أسئلة المعلم',
-  qrec:'نموذج بيان استلام الأسئلة',qrec2:'نموذج استلام الأسئلة ٢',qrec3:'نموذج استلام الأسئلة ٣',
+  qrec:'نموذج بيان استلام الأسئلة',qrec2:'نموذج استلام الأسئلة ٢',qrec3:'نموذج استلام الأسئلة ٣',qrec4:'نموذج استلام الأسئلة ٤',
   envl:'بيانات ظرف أسئلة مادة',
   qsped:'تكليف أسئلة التربية الخاصة'
 };
@@ -1785,11 +1786,11 @@ function sample2(){
 Object.assign(DOCS,{decision:'قرار تشكيل لجنة التحصيل الدراسي ومهامها',subcoms:'قرارات اللجان الفرعية الأربع معاً',decAll:'قرارات جميع اللجان (الرئيسية والفرعية)',dec_control:'قرار ومهام لجنة التحكم والضبط',dec_watch:'قرار ومهام لجنة الإشراف والملاحظة',dec_correct:'قرار ومهام لجنة التصحيح والمراجعة والتدقيق',dec_record:'قرار ومهام لجنة الرصد وإخراج النتائج',instr:'تعميم تعليمات سير الاختبارات',schedule:'جدول الاختبارات',
   graders:'بيان المصحح والمراجع',procAll:'توزيع الملاحظين (كل الأيام)',openclose:'محضر غلق وفتح مظروف الأسئلة',daily:'كشف الملاحظة اليومي',
   receive:'استلام لجنة التحكم والضبط من اللجان',absent:'كشف الغياب اليومي',minutes:'محاضر الحالات',cycle:'كشف دورة أوراق الإجابة (مصحح ← مراجع ← راصد)',covers:'أغلفة الملفات'});
-const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qsped','qall','qteach','qrec','qrec2','qrec3','envl']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
+const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qsped','qall','qteach','qrec','qrec2','qrec3','qrec4','envl']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
   ['أيام الاختبار',['openclose','daily','delivery','receive','absent','minutes']],['بعد الاختبار',['cycle','covers']]];
 const docOptions=()=>DOCG.map(([n,ks])=>`<optgroup label="${n}">${ks.map(k=>`<option value="${k}" ${P.doc===k?'selected':''}>${DOCS[k]}</option>`).join('')}</optgroup>`).join('');
-['schedule','graders','procAll','receive','cycle','openclose','covers','qrec','qrec2','qrec3','envl'].forEach(k=>LAND.add(k));
-FILT.grade.push('qrec2','qrec3','minutes','qassign','qalt','qall','qrec','envl','qsped');
+['schedule','graders','procAll','receive','cycle','openclose','covers','qrec','qrec2','qrec3','qrec4','envl'].forEach(k=>LAND.add(k));
+FILT.grade.push('qrec2','qrec3','qrec4','minutes','qassign','qalt','qall','qrec','envl','qsped');
 Object.assign(P,{kind:'',subj:'',tch:'',day:'',stage:'',mtype:'m1',student:''});
 const MT={m1:'تعهد طالب (تأخر 15 دقيقة فأقل)',m2:'محضر تأخر طالب (أكثر من 15 دقيقة)',m3:'محضر غياب طالب عن الاختبار',m4:'محضر مخالفة الأنظمة والتعليمات',m5:'محضر غش',m6:'دليل التعامل مع حالات الغش'};
 function extraOpts(){
@@ -1912,7 +1913,7 @@ function qaOpts(){
   const kinds=P.doc==='qrec2'?`<label class="f">الكشف<select onchange="P.kind=this.value;rSheets()"><option value="">كل الكشوف</option>${RK.map(([k,t])=>`<option value="${k}" ${P.kind===k?'selected':''}>${t}</option>`).join('')}</select></label>`:'';
   return kinds+sel('subj','المادة','كل المواد',subs)+(P.doc==='envl'?'':sel('tch','المعلم','كل المعلمين',ts));
 }
-const QA_DOCS=['qassign','qalt','qall','qteach','qrec','qrec2','qrec3','envl','qsped'];
+const QA_DOCS=['qassign','qalt','qall','qteach','qrec','qrec2','qrec3','qrec4','envl','qsped'];
 const qaPeriod=()=>({'الأول':'الأولى','الثاني':'الثانية','الثالث':'الثالثة'}[S.school.term]||S.school.term);
 const qaHead=per=>`<div class="qhd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>${esc(S.school.region)}<br>${esc(S.school.name)}</div><div class="qlg"><img src="${LOGO}" alt="وزارة التعليم"></div><div class="ql">العام الدراسي: ${esc(S.school.year)}هـ<br>الفترة الدراسية ${esc(per)}<br>الدور: الأول</div></div><div class="qln"></div>`;
 // بيان تسليم واستلام الأسئلة: صفحات أفقية بترويسة، ومواد المعلم تكمل في الصفحة التالية عند الحاجة
@@ -1965,6 +1966,25 @@ function dQRec3(){
   const qd=`&emsp;&emsp;/&emsp;&emsp;/ ${esc(S.school.year)}هـ`,sign=(t,x)=>`<span>${t}: ${x?esc(x):'................................'}</span>`;
   return pages.map((pg,pi)=>`<section class="page land qr qr3">${qaHead(qaPeriod())}<h2 class="qrt">كشف استلام أسئلة المعلمين</h2>
    <table class="pt qrtb"><thead><tr><th style="width:4%">م</th><th style="width:16%">اسم المعلم</th><th style="width:16%">النوع</th><th style="width:11%">المادة</th><th style="width:11%">الصف</th><th style="width:10%">توقيع المعلم</th><th style="width:14%">المستلم</th><th style="width:10%">التاريخ</th><th style="width:8%">توقيع المستلم</th></tr></thead>${pg.map(g=>`<tbody>${g.rows.map((r,i)=>`<tr><td>${++no}</td>${i?'':`<td rowspan="${g.rows.length}"><b>${esc(g.name)}</b></td>`}<td>${r.k}</td><td>${esc(r.subj)}</td><td>${esc(r.grade)}</td><td></td><td></td><td class="dt">${qd}</td><td></td></tr>`).join('')}</tbody>`).join('')}</table>
+   <div class="qr3d"><b>إقرار:</b> أقر بأنني سلّمت ما ذكر أمام اسمي في ظروف مغلقة مكتملة البيانات، وألتزم بالمحافظة على سرية الأسئلة.</div>
+   <div class="qr2s">${sign('وكيل الشؤون التعليمية',S.school.deputy)}${sign('مدير المدرسة',S.school.principal)}</div>${pages.length>1?`<div class="qrn">صفحة ${pi+1} من ${pages.length}</div>`:''}</section>`).join('');
+}
+
+// نموذج استلام الأسئلة ٤: مرتب حسب نوع الاختبار، وكل مادة ومعلم في سطر
+function dQRec4(){
+  const m=qaList(),sp=new Set(spGrades().map(g=>g.id)),cen={};
+  S.days.forEach(d=>usedGrades().forEach(g=>{const e=(S.exams[d.id]||{})[g.id];if(e&&e.subj&&e.central)cen[g.id+'|'+e.subj]=1}));
+  const all=Object.keys(m).sort((a,b)=>a.localeCompare(b,'ar')).filter(x=>!P.tch||x===P.tch).flatMap(name=>m[name].filter(r=>(!P.grade||r.gid===P.grade)&&(!P.subj||r.subj===P.subj)).map(r=>({...r,name,c:!!cen[r.gid+'|'+r.subj]})));
+  const groups=[['غير المركزية — الأساسي',all.filter(r=>!r.c)],['غير المركزية — البديل',all.filter(r=>!r.c)],['بديل المركزية',all.filter(r=>r.c)],['التربية الخاصة',all.filter(r=>sp.has(r.gid))]].filter(g=>g[1].length);
+  // عنوان النوع يُحسب بسطر، ولا يبقى وحده أسفل الصفحة، ويتكرر إذا امتد النوع لصفحة تالية
+  const PER=13,pages=[];let cur=[],n=0,no=0;
+  groups.forEach(([t,rows],gi)=>{const title=`${['أولًا','ثانيًا','ثالثًا','رابعًا'][gi]}: ${t}`;let more=false;
+    while(rows.length){if(PER-n<2){pages.push(cur);cur=[];n=0}const part=rows.slice(0,PER-n-1);rows=rows.slice(part.length);cur.push({title:title+(more?' (تابع)':''),rows:part});n+=part.length+1;more=true}});
+  if(cur.length)pages.push(cur);
+  if(!pages.length)return `<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد بيانات لهذا الاختيار. حدِّد «معلم المادة» في تبويب «جدول الاختبارات».</div>`;
+  const qd=`&emsp;&emsp;/&emsp;&emsp;/ ${esc(S.school.year)}هـ`,sign=(t,x)=>`<span>${t}: ${x?esc(x):'................................'}</span>`;
+  return pages.map((pg,pi)=>`<section class="page land qr qr4">${qaHead(qaPeriod())}<h2 class="qrt">كشف استلام الأسئلة حسب نوع الاختبار</h2>
+   <table class="pt qrtb"><thead><tr><th style="width:4%">م</th><th style="width:21%">اسم المعلم</th><th style="width:13%">المادة</th><th style="width:12%">الصف</th><th style="width:12%">توقيع المعلم</th><th style="width:17%">المستلم</th><th style="width:11%">التاريخ</th><th style="width:10%">توقيع المستلم</th></tr></thead>${pg.map(g=>`<tbody><tr><th colspan="8" class="qr4g">${g.title}</th></tr>${g.rows.map(r=>`<tr><td>${++no}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.subj)}</td><td>${esc(r.grade)}</td><td></td><td></td><td class="dt">${qd}</td><td></td></tr>`).join('')}</tbody>`).join('')}</table>
    <div class="qr3d"><b>إقرار:</b> أقر بأنني سلّمت ما ذكر أمام اسمي في ظروف مغلقة مكتملة البيانات، وألتزم بالمحافظة على سرية الأسئلة.</div>
    <div class="qr2s">${sign('وكيل الشؤون التعليمية',S.school.deputy)}${sign('مدير المدرسة',S.school.principal)}</div>${pages.length>1?`<div class="qrn">صفحة ${pi+1} من ${pages.length}</div>`:''}</section>`).join('');
 }
@@ -2246,7 +2266,7 @@ function dCovers(){
   cv('كشوف الغياب اليومي ومحاضر الحالات','');
   return out.join('');
 }
-Object.assign(DOCFN,{decision:dDecision,subcoms:dSubcoms,decAll:()=>dDecision()+dSubcoms(),dec_control:()=>subPage('control'),dec_watch:()=>subPage('watch'),dec_correct:()=>subPage('correct'),dec_record:()=>subPage('record'),instr:dInstr,schedule:dSchedule,qassign:dQAssign,qalt:()=>dQAssign(true),qall:()=>dQAssign()+dQAssign(true)+dQSped(),qteach:()=>dQTeach(),qrec2:()=>dQRec2(),qrec3:()=>dQRec3(),qrec:dQRec,envl:dEnvl,qsped:dQSped,graders:dGraders,procAll:dProcAll,daily:dDaily,receive:dReceive,absent:dAbsent,cycle:dCycle,openclose:dOpenClose,minutes:dMinutes,covers:dCovers});
+Object.assign(DOCFN,{decision:dDecision,subcoms:dSubcoms,decAll:()=>dDecision()+dSubcoms(),dec_control:()=>subPage('control'),dec_watch:()=>subPage('watch'),dec_correct:()=>subPage('correct'),dec_record:()=>subPage('record'),instr:dInstr,schedule:dSchedule,qassign:dQAssign,qalt:()=>dQAssign(true),qall:()=>dQAssign()+dQAssign(true)+dQSped(),qteach:()=>dQTeach(),qrec2:()=>dQRec2(),qrec3:()=>dQRec3(),qrec4:()=>dQRec4(),qrec:dQRec,envl:dEnvl,qsped:dQSped,graders:dGraders,procAll:dProcAll,daily:dDaily,receive:dReceive,absent:dAbsent,cycle:dCycle,openclose:dOpenClose,minutes:dMinutes,covers:dCovers});
 
 /* ================= تسجيل التبويبات ================= */
 TABS.splice(3,1,['schedule','٤. جدول الاختبارات'],['teachers','٥. المعلمون واللجان'],['assign','٦. الملاحظة والتصحيح'],['follow','٧. الغياب والمتابعة'],['print','٨. الطباعة']);
@@ -2256,7 +2276,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.70';
+const APP_VERSION='1.0.71';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
