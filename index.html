@@ -929,7 +929,7 @@ const DOCS={
   roll:'كشوف مناداة اللجان',
   delivery:'كشف تسليم أوراق الإجابة في اللجنة',
   seats:'كشف أرقام الجلوس حسب الصف',
-  qassign:'تكليف وضع الأسئلة لغير المركزية',qalt:'طباعة البديل للمركزي',
+  qassign:'تكليف وضع الأسئلة لغير المركزية',qalt:'تكليف طباعة البديل للمركزي',qall:'طباعة جميع تكليفات الأسئلة',
   qrec:'نموذج بيان استلام الأسئلة',
   envl:'بيانات ظرف أسئلة مادة',
   qsped:'تكليف أسئلة التربية الخاصة'
@@ -1727,7 +1727,7 @@ function settingsExtra(){
    <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:6px;cursor:pointer"><input type="checkbox" style="width:18px;height:18px" ${S.texts.schedOff?'':'checked'} onchange="S.texts.schedOff=!this.checked;save()"> إظهار التعليمات في طباعة الجدول</label><p class="hint">تُطبع تحت جدول الاختبارات، وكل سطر بند مستقل. عدّلها كما تشاء، وامسح النص كله إن لم ترد طباعة تعليمات.</p>
    <textarea rows="10" style="width:100%" onchange="S.texts.sched=this.value;save()">${esc(schedNotes())}</textarea>
    <div class="bar" style="margin-top:8px"><button class="btn sec sm" onclick="if(confirm('استرجاع النص الأصلي للتعليمات؟')){delete S.texts.sched;save();render()}">استرجاع النص الأصلي</button></div></div>
-  <div class="card"><h2>نص تكليف وضع الأسئلة لغير المركزية</h2><p class="hint">يُطبع من تبويب «الطباعة» (ونفسه لنموذج «طباعة البديل للمركزي») لكل معلم حُدِّد «معلم المادة» في جدول الاختبارات. كل سطر فقرة، «•» نقطة، والسطر الذي فيه « | » صف في جدول. {الفترة} و{العام} يُعبَّآن تلقائياً من بيانات المدرسة. [المواد] موضع جدول مواد المعلم، [صفحة] بداية صفحة جديدة، [التوقيع] توقيع المدير، [توقيع المعلم] جدول توقيع المعلم.</p>
+  <div class="card"><h2>نص تكليف وضع الأسئلة لغير المركزية</h2><p class="hint">يُطبع من تبويب «الطباعة» (ونفسه لنموذج «تكليف طباعة البديل للمركزي») لكل معلم حُدِّد «معلم المادة» في جدول الاختبارات. كل سطر فقرة، «•» نقطة، والسطر الذي فيه « | » صف في جدول. {الفترة} و{العام} يُعبَّآن تلقائياً من بيانات المدرسة. [المواد] موضع جدول مواد المعلم، [صفحة] بداية صفحة جديدة، [التوقيع] توقيع المدير، [توقيع المعلم] جدول توقيع المعلم.</p>
    <textarea rows="16" style="width:100%" onchange="S.texts.qassign=this.value;save()">${esc(qaText())}</textarea>
    <div class="bar" style="margin-top:8px"><button class="btn sec sm" onclick="if(confirm('استرجاع النص الأصلي للتكليف؟')){delete S.texts.qassign;save();render()}">استرجاع النص الأصلي</button></div></div>
   <div class="card"><h2>نص تكليف أسئلة التربية الخاصة</h2><p class="hint">يُطبع من تبويب «الطباعة» لكل مادة في الصفوف التي فيها طلاب مؤشَّر عليهم في «تربية خاصة». كل سطر فقرة، «## » عنوان قسم، «•» نقطة. {المعلم} و{المادة} و{الصف} و{الفترة} و{العام} تُعبَّأ تلقائياً. [التوقيع] توقيع المدير، [توقيع المعلم] جدول توقيع معلم المادة ومعلم التربية الخاصة.</p>
@@ -1780,11 +1780,11 @@ function sample2(){
 Object.assign(DOCS,{decision:'قرار تشكيل لجنة التحصيل الدراسي ومهامها',subcoms:'قرارات اللجان الفرعية الأربع معاً',decAll:'قرارات جميع اللجان (الرئيسية والفرعية)',dec_control:'قرار ومهام لجنة التحكم والضبط',dec_watch:'قرار ومهام لجنة الإشراف والملاحظة',dec_correct:'قرار ومهام لجنة التصحيح والمراجعة والتدقيق',dec_record:'قرار ومهام لجنة الرصد وإخراج النتائج',instr:'تعميم تعليمات سير الاختبارات',schedule:'جدول الاختبارات',
   graders:'بيان المصحح والمراجع',procAll:'توزيع الملاحظين (كل الأيام)',openclose:'محضر غلق وفتح مظروف الأسئلة',daily:'كشف الملاحظة اليومي',
   receive:'استلام لجنة التحكم والضبط من اللجان',absent:'كشف الغياب اليومي',minutes:'محاضر الحالات',cycle:'كشف دورة أوراق الإجابة (مصحح ← مراجع ← راصد)',covers:'أغلفة الملفات'});
-const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qsped','qrec','envl']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
+const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qsped','qall','qrec','envl']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
   ['أيام الاختبار',['openclose','daily','delivery','receive','absent','minutes']],['بعد الاختبار',['cycle','covers']]];
 const docOptions=()=>DOCG.map(([n,ks])=>`<optgroup label="${n}">${ks.map(k=>`<option value="${k}" ${P.doc===k?'selected':''}>${DOCS[k]}</option>`).join('')}</optgroup>`).join('');
 ['schedule','graders','procAll','receive','cycle','openclose','covers','qrec','envl'].forEach(k=>LAND.add(k));
-FILT.grade.push('minutes','qassign','qalt','qrec','envl','qsped');
+FILT.grade.push('minutes','qassign','qalt','qall','qrec','envl','qsped');
 Object.assign(P,{subj:'',tch:'',day:'',stage:'',mtype:'m1',student:''});
 const MT={m1:'تعهد طالب (تأخر 15 دقيقة فأقل)',m2:'محضر تأخر طالب (أكثر من 15 دقيقة)',m3:'محضر غياب طالب عن الاختبار',m4:'محضر مخالفة الأنظمة والتعليمات',m5:'محضر غش',m6:'دليل التعامل مع حالات الغش'};
 function extraOpts(){
@@ -1902,7 +1902,7 @@ function qaOpts(){
   const sel=(k,l,all,list)=>`<label class="f">${l}<select onchange="P.${k}=this.value;${sp?'rPrint()':'rSheets()'}"><option value="">${all}</option>${list.map(x=>`<option ${P[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
   return sel('subj','المادة','كل المواد',subs)+(P.doc==='envl'?'':sel('tch','المعلم','كل المعلمين',ts));
 }
-const QA_DOCS=['qassign','qalt','qrec','envl','qsped'];
+const QA_DOCS=['qassign','qalt','qall','qrec','envl','qsped'];
 const qaPeriod=()=>({'الأول':'الأولى','الثاني':'الثانية','الثالث':'الثالثة'}[S.school.term]||S.school.term);
 const qaHead=per=>`<div class="qhd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>${esc(S.school.region)}<br>${esc(S.school.name)}</div><div class="qlg"><img src="${LOGO}" alt="وزارة التعليم"></div><div class="ql">العام الدراسي: ${esc(S.school.year)}هـ<br>الفترة الدراسية ${esc(per)}<br>الدور: الأول</div></div><div class="qln"></div>`;
 // بيان تسليم واستلام الأسئلة: صفحات أفقية بترويسة، ومواد المعلم تكمل في الصفحة التالية عند الحاجة
@@ -2172,7 +2172,7 @@ function dCovers(){
   cv('كشوف الغياب اليومي ومحاضر الحالات','');
   return out.join('');
 }
-Object.assign(DOCFN,{decision:dDecision,subcoms:dSubcoms,decAll:()=>dDecision()+dSubcoms(),dec_control:()=>subPage('control'),dec_watch:()=>subPage('watch'),dec_correct:()=>subPage('correct'),dec_record:()=>subPage('record'),instr:dInstr,schedule:dSchedule,qassign:dQAssign,qalt:()=>dQAssign(true),qrec:dQRec,envl:dEnvl,qsped:dQSped,graders:dGraders,procAll:dProcAll,daily:dDaily,receive:dReceive,absent:dAbsent,cycle:dCycle,openclose:dOpenClose,minutes:dMinutes,covers:dCovers});
+Object.assign(DOCFN,{decision:dDecision,subcoms:dSubcoms,decAll:()=>dDecision()+dSubcoms(),dec_control:()=>subPage('control'),dec_watch:()=>subPage('watch'),dec_correct:()=>subPage('correct'),dec_record:()=>subPage('record'),instr:dInstr,schedule:dSchedule,qassign:dQAssign,qalt:()=>dQAssign(true),qall:()=>dQAssign()+dQAssign(true)+dQSped(),qrec:dQRec,envl:dEnvl,qsped:dQSped,graders:dGraders,procAll:dProcAll,daily:dDaily,receive:dReceive,absent:dAbsent,cycle:dCycle,openclose:dOpenClose,minutes:dMinutes,covers:dCovers});
 
 /* ================= تسجيل التبويبات ================= */
 TABS.splice(3,1,['schedule','٤. جدول الاختبارات'],['teachers','٥. المعلمون واللجان'],['assign','٦. الملاحظة والتصحيح'],['follow','٧. الغياب والمتابعة'],['print','٨. الطباعة']);
@@ -2182,7 +2182,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.62';
+const APP_VERSION='1.0.63';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
