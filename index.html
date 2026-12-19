@@ -996,10 +996,20 @@ function rSheets(){
   st.textContent=sp?`@page{size:${sp.W}mm ${sp.H}mm;margin:0}`:LAND.has(P.doc)?'@page{size:A4 landscape;margin:8mm}':'@page{size:A4;margin:10mm}';
   let html=DOCFN[P.doc]();if(html&&FEM())html=fem(html);
   $('sheets').innerHTML=html||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد بيانات كافية لهذا النموذج. أكمل البيانات اللازمة في التبويبات السابقة (الطلاب، اللجان، المعلمون، جدول الاختبارات).</div>`;
-  paginate();fitNames();fitNw();fitNotes();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames();fitNotes()});
+  paginate();fitNames();fitNw();fitNotes();fillSign();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames();fitNotes();fillSign()});
 }
 // عمود الاسم ينتهي بعد أطول اسم موجود بمسافة حرفين فقط، والفائض يوزَّع على بقية الأعمدة بنسبة عرضها
 // تقسيم القرار الطويل إلى صفحات: كل صفحة تبدأ بنفس الكليشة والعنوان وتنتهي بـ«الصفحة كذا من كذا»
+// بيان التوقيع على التعميم: تتسع صفوفه لتملأ ما بقي من الصفحة
+function fillSign(){document.querySelectorAll('#sheets section.instr table.isign').forEach(t=>{
+  const sec=t.closest('section'),rows=[...t.rows].slice(1),k=[...sec.children].filter(e=>!e.classList.contains('pgn'));if(!rows.length||sec.nextElementSibling?.classList.contains('instr'))return;
+  const probe=document.createElement('div');probe.style.cssText='height:100mm;position:absolute;visibility:hidden';sec.appendChild(probe);const MM=probe.getBoundingClientRect().height/100;probe.remove();if(!MM)return;
+  const used=()=>k[k.length-1].getBoundingClientRect().bottom-k[0].getBoundingClientRect().top,max=(sec.classList.contains('multi')?262:270)*MM;
+  let h=rows[0].getBoundingClientRect().height/MM,extra=(max-used())/MM;if(extra<=1)return;
+  h=Math.min(30,h+extra/rows.length);
+  const set=v=>rows.forEach(r=>[...r.cells].forEach(c=>c.style.setProperty('height',v+'mm','important')));
+  set(h);for(let n=0;n<60&&used()>max;n++)set(h-=.2);
+})}
 function paginate(){
   const box=$('sheets');if(!box)return;
   const probe=document.createElement('div');probe.style.cssText='height:100mm;width:1px;position:absolute;visibility:hidden';box.appendChild(probe);
@@ -1804,7 +1814,7 @@ function dInstr(){
    <p class="isg">مدير المدرسة: ${esc(S.school.principal)||'................................'}<br>التوقيع: ................................</p>
    <p class="ih1" style="text-align:center">بيان العلم والتوقيع</p>
    <p class="tx">أقر أنا الموقع أدناه بأنني اطلعت على تعليمات الاختبارات والتصحيح واللجان الواردة في هذا التعميم، وألتزم بالعمل بموجبها.</p>
-   ${ts.length?`<table class="pt" style="font-size:10.5pt"><tr><th style="width:5%">م</th><th>الاسم</th><th style="width:15%">التوقيع</th><th style="width:5%">م</th><th>الاسم</th><th style="width:15%">التوقيع</th></tr>
+   ${ts.length?`<table class="pt isign" style="font-size:10.5pt"><tr><th style="width:5%">م</th><th>الاسم</th><th style="width:15%">التوقيع</th><th style="width:5%">م</th><th>الاسم</th><th style="width:15%">التوقيع</th></tr>
    ${Array.from({length:half},(_,i)=>`<tr><td>${i+1}</td><td class="r">${esc(ts[i].name)}</td><td style="height:6.5mm"></td><td>${ts[i+half]?i+half+1:''}</td><td class="r">${esc(ts[i+half]?ts[i+half].name:'')}</td><td></td></tr>`).join('')}</table>`:''}</section>`;
 }
 function dInstrOld(){
@@ -2075,7 +2085,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.46';
+const APP_VERSION='1.0.47';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
