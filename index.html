@@ -1780,7 +1780,7 @@ function sample2(){
 Object.assign(DOCS,{decision:'قرار تشكيل لجنة التحصيل الدراسي ومهامها',subcoms:'قرارات اللجان الفرعية الأربع معاً',decAll:'قرارات جميع اللجان (الرئيسية والفرعية)',dec_control:'قرار ومهام لجنة التحكم والضبط',dec_watch:'قرار ومهام لجنة الإشراف والملاحظة',dec_correct:'قرار ومهام لجنة التصحيح والمراجعة والتدقيق',dec_record:'قرار ومهام لجنة الرصد وإخراج النتائج',instr:'تعميم تعليمات سير الاختبارات',schedule:'جدول الاختبارات',
   graders:'بيان المصحح والمراجع',procAll:'توزيع الملاحظين (كل الأيام)',openclose:'محضر غلق وفتح مظروف الأسئلة',daily:'كشف الملاحظة اليومي',
   receive:'استلام لجنة التحكم والضبط من اللجان',absent:'كشف الغياب اليومي',minutes:'محاضر الحالات',cycle:'كشف دورة أوراق الإجابة (مصحح ← مراجع ← راصد)',covers:'أغلفة الملفات'});
-const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qrec','envl','qsped']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
+const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qsped','qrec','envl']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
   ['أيام الاختبار',['openclose','daily','delivery','receive','absent','minutes']],['بعد الاختبار',['cycle','covers']]];
 const docOptions=()=>DOCG.map(([n,ks])=>`<optgroup label="${n}">${ks.map(k=>`<option value="${k}" ${P.doc===k?'selected':''}>${DOCS[k]}</option>`).join('')}</optgroup>`).join('');
 ['schedule','graders','procAll','receive','cycle','openclose','covers','qrec','envl'].forEach(k=>LAND.add(k));
@@ -2182,7 +2182,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.61';
+const APP_VERSION='1.0.62';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
