@@ -228,7 +228,7 @@ div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 /* ===== الوضع الليلي (للشاشة فقط؛ أوراق الطباعة تبقى بيضاء) ===== */
 header.top .vw{display:flex;flex-direction:column;align-items:center;gap:3px;margin-inline-start:calc(2cm - 18px)}header.top .vw small{font-size:11px;opacity:.7;cursor:pointer;white-space:nowrap}@media(max-width:700px){header.top .vw{margin-inline-start:0}}
 header.top .hr{display:flex;align-items:center;gap:14px}
-.thm{font:inherit;font-size:13px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;border-radius:20px;padding:5px 13px;cursor:pointer;white-space:nowrap}.thm:hover{background:#ffffff38}.thm.upd{background:#f5b301;color:#1c2421;border-color:#f5b301;font-weight:700;animation:pulse 1.6s infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px #f5b30044}}
+.thm{font:inherit;font-size:13px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;border-radius:20px;padding:5px 13px;cursor:pointer;white-space:nowrap}.thm:hover{background:#ffffff38}.thm.upd{background:#f5b301;color:#1c2421;border-color:#f5b301;font-weight:700;animation:blink 1s ease-in-out infinite}@keyframes blink{50%{background:#fff;border-color:#fff;box-shadow:0 0 0 8px #f5b30088;transform:scale(1.08)}}header.top .thm.upd:hover{background:#ffc62b;color:#1c2421}
 #licDlg{width:min(480px,94vw);text-align:center;line-height:1.9}#licDlg::backdrop{background:#0b3f37}#licDlg input{width:100%;text-align:center;font-size:17px;letter-spacing:1px;direction:ltr}#licDlg label.f{text-align:right;margin-bottom:8px}#licDlg h3{margin-bottom:4px}#licDlg .warnbox{background:#fff6e0;border:1px solid #f0d58a;color:#5c4400;border-radius:8px;padding:8px 10px;margin:6px 0 10px;font-size:13.5px;line-height:1.8}#licDlg input[readonly]{background:#eef1f0;color:#5a6662;cursor:not-allowed}#licDlg .err{color:var(--warn);font-weight:700;min-height:1.6em}
 #fsDlg{width:min(520px,94vw);text-align:center;line-height:1.9}#fsDlg .bar{justify-content:center;margin-top:14px}
 @media screen{
@@ -2085,7 +2085,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.47';
+const APP_VERSION='1.0.48';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
@@ -2103,7 +2103,7 @@ async function doUpdate(){
   location.reload();
 }
 function verClick(){NEWV?doUpdate():checkUpdate(true)}
-verBadge();checkUpdate(false);if(ONLINE_APP)setInterval(()=>checkUpdate(false),30*60*1000);
+verBadge();checkUpdate(false);if(ONLINE_APP){setInterval(()=>checkUpdate(false),10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)})}
 // العمل دون إنترنت بعد أول فتح، والتحديث لا يُسحب إلا بضغط المستخدم على «تحديث»
 if(navigator.serviceWorker&&(location.protocol==='https:'||/[?&]sw=1/.test(location.search)))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
