@@ -98,7 +98,7 @@ table.pt.roll th,table.pt.roll td{padding-top:1px;padding-bottom:1px;line-height
 .qln{height:1.2mm;margin:2mm 0 3mm;background:linear-gradient(90deg,#2480c0,#45bb7a);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page .qrt{text-align:center;font-size:13.5pt;font-weight:700;background:#00cfd0;border:1px solid #000;margin:0 8% 3mm;padding:1mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page.qr>table{width:99.4%;margin-inline:auto}.page.qr .qhd img{height:15mm}.page.qr .qln{margin:1.5mm 0 3mm}
-.page table.pt.qrtb{font-size:10pt;line-height:1.35}.page table.pt.qrtb th{background:#d9fbfb;font-weight:700}.page table.pt.qrtb td{height:8.5mm;text-align:center;vertical-align:middle;padding:1px 3px}.page table.pt.qrtb .sp{border-inline-start:2.2px solid #000}
+.page table.pt.qrtb{font-size:10pt;line-height:1.35}.page table.pt.qrtb th{background:#d9fbfb;font-weight:700}.page table.pt.qrtb td{height:8.5mm;text-align:center;vertical-align:middle;padding:1px 3px}.page table.pt.qrtb td.dt{white-space:nowrap;font-size:9.5pt}.page table.pt.qrtb .sp{border-inline-start:2.2px solid #000}
 .page .qrn{text-align:center;font-size:9pt;margin-top:2mm}
 .page table.pt.qt{margin:1.5mm 0;font-size:10.5pt}.page.qa table.pt.qt td,.page.qa table.pt.qt th{padding-top:1px;padding-bottom:1px;line-height:1.35}.page table.pt.qt th{background:#00cfd0;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page.qa p{margin:1mm 0}.page.qa .qb{position:relative;padding-inline-start:5mm}.page.qa .qb::before{content:'•';position:absolute;inset-inline-start:1mm}.page.qa .qto{display:flex;justify-content:space-between;margin:2mm 0 0}
@@ -1880,11 +1880,12 @@ function dQRec(){
       const part=rows.slice(0,room);rows=rows.slice(room);cur.push({name,rows:part});n+=part.length}});
   if(cur.length)pages.push(cur);
   if(!pages.length)return `<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد بيانات لهذا الاختيار. حدِّد «معلم المادة» في تبويب «جدول الاختبارات».</div>`;
+  const qd=`&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/ ${esc(S.school.year)}هـ`;
   return pages.map((pg,pi)=>`<section class="page land qr">${qaHead(qaPeriod())}
    <h2 class="qrt">متابعة تسليم واستلام أسئلة ونماذج الإجابة وتصويرها وتغليفها</h2>
    <table class="pt qrtb"><thead><tr><th colspan="5">استلام المعلمين تكليف إعداد الأسئلة ونماذج الإجابة وتصويرها وتغليفها</th><th colspan="6" class="sp">استلام مدير/وكيل المدرسة</th></tr>
    <tr><th style="width:17%">اسم المعلم</th><th style="width:11%">المادة</th><th style="width:12%">الصف</th><th style="width:9%">تاريخ استلام قرار التكليف</th><th style="width:9%">توقيع المعلم</th><th class="sp" style="width:6%">مظروف أصل الأسئلة</th><th style="width:6%">مظروف أصل الإجابة</th><th style="width:6%">مظاريف أسئلة الطلاب</th><th style="width:8%">تاريخ التسليم</th><th style="width:8%">التوقيع</th><th style="width:8%">ملاحظات</th></tr></thead>
-   ${pg.map(g=>`<tbody>${g.rows.map((r,i)=>`<tr>${i?'':`<td rowspan="${g.rows.length}"><b>${esc(g.name)}</b></td>`}<td>${esc(r.subj)}</td><td>${esc(r.grade)}</td>${i?'':`<td rowspan="${g.rows.length}"></td><td rowspan="${g.rows.length}"></td>`}<td class="sp"></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody>`).join('')}
+   ${pg.map(g=>`<tbody>${g.rows.map((r,i)=>`<tr>${i?'':`<td rowspan="${g.rows.length}"><b>${esc(g.name)}</b></td>`}<td>${esc(r.subj)}</td><td>${esc(r.grade)}</td>${i?'':`<td rowspan="${g.rows.length}" class="dt">${qd}</td><td rowspan="${g.rows.length}"></td>`}<td class="sp"></td><td></td><td></td><td class="dt">${qd}</td><td></td><td></td></tr>`).join('')}</tbody>`).join('')}
    </table>${pages.length>1?`<div class="qrn">صفحة ${pi+1} من ${pages.length}</div>`:''}</section>`).join('');
 }
 function dQAssign(){
@@ -2110,7 +2111,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.49';
+const APP_VERSION='1.0.50';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
