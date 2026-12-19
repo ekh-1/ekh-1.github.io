@@ -98,6 +98,7 @@ table.pt.roll th,table.pt.roll td{padding-top:1px;padding-bottom:1px;line-height
 .qln{height:1.2mm;margin:2mm 0 3mm;background:linear-gradient(90deg,#2480c0,#45bb7a);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page table.pt.qt{margin:1.5mm 0;font-size:10.5pt}.page.qa table.pt.qt td,.page.qa table.pt.qt th{padding-top:1px;padding-bottom:1px;line-height:1.35}.page table.pt.qt th{background:#00cfd0;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page.qa p{margin:1mm 0}.page.qa .qb{position:relative;padding-inline-start:5mm}.page.qa .qb::before{content:'•';position:absolute;inset-inline-start:1mm}.page.qa .qto{display:flex;justify-content:space-between;margin:2mm 0 0}
+.page.qa .qtl{text-align:center;font-size:15pt;font-weight:700;color:#0b5247;line-height:1.5;margin:0 0 1mm;font-family:"Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif}
 .page table.pt.qt.qs{margin-top:4mm}.page table.pt.qt.qs td{height:11mm}.page table.pt.qt.qs th{width:50%}
 .page.qa .qft{width:100%;height:13mm;box-sizing:content-box;margin-top:auto;padding-top:3mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page .snotes{margin-top:2mm;border:1px solid #000;border-radius:2mm;padding:1mm 4mm;font-size:9.5pt;line-height:1.4;text-align:right}.page .snotes>b{display:block;text-align:center;font-size:1.1em}.page .snotes ul{margin:0;padding-inline-start:5mm;columns:2;column-gap:10mm}.page .snotes li{break-inside:avoid}
@@ -1834,7 +1835,7 @@ function dQAssign(){
   const m=qaList(),per={'الأول':'الأولى','الثاني':'الثانية','الثالث':'الثالثة'}[S.school.term]||S.school.term;
   const vars=x=>esc(x).replace(/\{الفترة\}/g,esc(per)).replace(/\{العام\}/g,esc(S.school.year));
   const header=`<div class="qhd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>${esc(S.school.region)}<br>${esc(S.school.name)}</div><div class="qlg"><img src="${LOGO}" alt="وزارة التعليم"></div><div class="ql">العام الدراسي: ${esc(S.school.year)}هـ<br>الفترة الدراسية ${esc(per)}<br>الدور: الأول</div></div><div class="qln"></div>
-   <table class="pt qt"><tr><th>اسم النموذج</th><td>قرار تكليف معلم بإعداد أسئلة اختبار مادة ونماذج الإجابة وتصويرها وتغليفها</td><th>رقم النموذج</th><td>7</td></tr></table>`;
+   <h2 class="qtl">قرار تكليف معلم بإعداد أسئلة اختبار مادة ونماذج الإجابة وتصويرها وتغليفها</h2>`;
   const body=(lines,name,rows)=>{let h='',tb=[];
     const flush=()=>{if(!tb.length)return;h+=`<table class="pt qt">${tb.map((r,i)=>`<tr>${r.map(c=>i?`<td>${vars(c)}</td>`:`<th>${vars(c)}</th>`).join('')}</tr>`).join('')}</table>`;tb=[]};
     lines.forEach(l=>{
@@ -2052,7 +2053,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.37';
+const APP_VERSION='1.0.38';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
