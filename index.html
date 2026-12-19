@@ -94,6 +94,9 @@ table.pt.roll th,table.pt.roll td{padding-top:1px;padding-bottom:1px;line-height
 .page.sched .sfit{display:flow-root;padding:0 1mm}.page.sched .hd{line-height:1.4;font-size:9pt;margin-bottom:2px}.page.sched .hd .hg img{height:15mm}.page.sched .ht{margin:1px 0 4px}.page.sched .ht b{font-size:13pt;padding:0 16px 2px;margin-bottom:0}.page.sched .two{line-height:1.45}
 .page.sched table.pt td,.page.sched table.pt tbody th{line-height:1.25!important;padding:1px 3px;height:auto}.page table.pt td.cen{background:#d5f5d5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page.qa .sfit{display:flex;flex-direction:column;min-height:272mm;padding:0 1mm;font-size:11pt;line-height:1.55}.page.qa .sfit>*{flex:none}
+.page.qa.qtp .sfit{font-size:10.5pt;line-height:1.45}
+.page.qa.qtp table.qtc{table-layout:fixed}.page.qa.qtp table.qtc td{height:6.5mm}.page.qa.qtp table.qtc td.qtd{font-size:.92em;background:#eef9f9;vertical-align:top;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page.qa.qtp table.qtm{width:75%;margin-inline:auto;font-size:.92em}.page.qa.qtp .qtwo{columns:2;column-gap:6mm}.page.qa.qtp table.qtc td.qtd2{vertical-align:top}.page.qa.qtp .qgr{display:grid;column-gap:3mm}.page.qa.qtp .qtwo>div{break-inside:avoid}
 .qhd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4mm;font-size:10pt;font-weight:700;line-height:1.6;text-align:center}.qhd .ql{justify-self:end}.qhd>div:first-child{justify-self:start}.qhd .qlg{border-inline:2px solid #14a969;padding:0 4mm}.qhd img{height:17mm;display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .qln{height:1.2mm;margin:2mm 0 3mm;background:linear-gradient(90deg,#2480c0,#45bb7a);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page.env{line-height:1.4}.env .half{height:95mm;display:grid;grid-template-columns:1fr 104mm;gap:5mm;overflow:hidden}.env .half+.half{border-top:1.5px dashed #000;margin-top:1.5mm;padding-top:1.5mm;height:92mm}
@@ -929,7 +932,7 @@ const DOCS={
   roll:'كشوف مناداة اللجان',
   delivery:'كشف تسليم أوراق الإجابة في اللجنة',
   seats:'كشف أرقام الجلوس حسب الصف',
-  qassign:'تكليف وضع الأسئلة لغير المركزية',qalt:'تكليف وضع أسئلة البديل للمركزي',qall:'طباعة جميع تكليفات الأسئلة',
+  qassign:'تكليف وضع الأسئلة لغير المركزية',qalt:'تكليف وضع أسئلة البديل للمركزي',qall:'طباعة جميع تكليفات الأسئلة',qteach:'تكليفات جميع أسئلة المعلم',
   qrec:'نموذج بيان استلام الأسئلة',
   envl:'بيانات ظرف أسئلة مادة',
   qsped:'تكليف أسئلة التربية الخاصة'
@@ -1780,7 +1783,7 @@ function sample2(){
 Object.assign(DOCS,{decision:'قرار تشكيل لجنة التحصيل الدراسي ومهامها',subcoms:'قرارات اللجان الفرعية الأربع معاً',decAll:'قرارات جميع اللجان (الرئيسية والفرعية)',dec_control:'قرار ومهام لجنة التحكم والضبط',dec_watch:'قرار ومهام لجنة الإشراف والملاحظة',dec_correct:'قرار ومهام لجنة التصحيح والمراجعة والتدقيق',dec_record:'قرار ومهام لجنة الرصد وإخراج النتائج',instr:'تعميم تعليمات سير الاختبارات',schedule:'جدول الاختبارات',
   graders:'بيان المصحح والمراجع',procAll:'توزيع الملاحظين (كل الأيام)',openclose:'محضر غلق وفتح مظروف الأسئلة',daily:'كشف الملاحظة اليومي',
   receive:'استلام لجنة التحكم والضبط من اللجان',absent:'كشف الغياب اليومي',minutes:'محاضر الحالات',cycle:'كشف دورة أوراق الإجابة (مصحح ← مراجع ← راصد)',covers:'أغلفة الملفات'});
-const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qsped','qall','qrec','envl']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
+const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qsped','qall','qteach','qrec','envl']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
   ['أيام الاختبار',['openclose','daily','delivery','receive','absent','minutes']],['بعد الاختبار',['cycle','covers']]];
 const docOptions=()=>DOCG.map(([n,ks])=>`<optgroup label="${n}">${ks.map(k=>`<option value="${k}" ${P.doc===k?'selected':''}>${DOCS[k]}</option>`).join('')}</optgroup>`).join('');
 ['schedule','graders','procAll','receive','cycle','openclose','covers','qrec','envl'].forEach(k=>LAND.add(k));
@@ -1895,6 +1898,8 @@ function qaList(doc){
 }
 function qaOpts(){
   if(!QA_DOCS.includes(P.doc))return '';
+  if(P.doc==='qteach'){const all=Object.keys(qaList()).sort((a,b)=>a.localeCompare(b,'ar'));if(!all.includes(P.tch))P.tch='';
+    return `<label class="f">المعلم<select onchange="P.tch=this.value;rSheets()"><option value="">كل المعلمين</option>${all.map(x=>`<option ${P.tch===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`}
   // كل مواد الجدول للصف المختار، ولو لم يُحدَّد لها معلم
   // في تكليف التربية الخاصة: صفوف طلابها فقط، وموادها المجدولة، ومعلمو تلك المواد
   const sp=P.doc==='qsped',base=docGrades();if(P.grade&&!base.some(g=>g.id===P.grade))P.grade='';
@@ -1904,7 +1909,7 @@ function qaOpts(){
   const sel=(k,l,all,list)=>`<label class="f">${l}<select onchange="P.${k}=this.value;${sp?'rPrint()':'rSheets()'}"><option value="">${all}</option>${list.map(x=>`<option ${P[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
   return sel('subj','المادة','كل المواد',subs)+(P.doc==='envl'?'':sel('tch','المعلم','كل المعلمين',ts));
 }
-const QA_DOCS=['qassign','qalt','qall','qrec','envl','qsped'];
+const QA_DOCS=['qassign','qalt','qall','qteach','qrec','envl','qsped'];
 const qaPeriod=()=>({'الأول':'الأولى','الثاني':'الثانية','الثالث':'الثالثة'}[S.school.term]||S.school.term);
 const qaHead=per=>`<div class="qhd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>${esc(S.school.region)}<br>${esc(S.school.name)}</div><div class="qlg"><img src="${LOGO}" alt="وزارة التعليم"></div><div class="ql">العام الدراسي: ${esc(S.school.year)}هـ<br>الفترة الدراسية ${esc(per)}<br>الدور: الأول</div></div><div class="qln"></div>`;
 // بيان تسليم واستلام الأسئلة: صفحات أفقية بترويسة، ومواد المعلم تكمل في الصفحة التالية عند الحاجة
@@ -1942,6 +1947,31 @@ function dEnvl(){
 }
 // تكليف أسئلة التربية الخاصة: خطاب لكل (صف، مادة) في الصفوف التي فيها طالب مؤشَّر عليه، ولكل معلم مادة
 const spGrades=()=>usedGrades().filter(g=>S.students.some(x=>x.gradeId===g.id&&isSped(x)));
+// ورقة واحدة لكل معلم: كل المطلوب منه في جدول واحد (غير المركزية ثم المركزية ثم التربية الخاصة) مع التعليمات
+function dQTeach(){
+  const m=qaList(),per=qaPeriod(),sp=new Set(spGrades().map(g=>g.id)),cen={};
+  S.days.forEach(d=>usedGrades().forEach(g=>{const e=(S.exams[d.id]||{})[g.id];if(e&&e.subj&&e.central)cen[g.id+'|'+e.subj]=1}));
+  const names=Object.keys(m).sort((a,b)=>a.localeCompare(b,'ar')).filter(n=>!P.tch||n===P.tch);
+  if(!names.length)return `<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا يوجد تكليف. حدِّد «معلم المادة» في تبويب «جدول الاختبارات».</div>`;
+  const vars=t=>esc(t).replace(/\{الفترة\}/g,esc(per)).replace(/\{الفصل\}/g,esc(S.school.term)).replace(/\{العام\}/g,esc(S.school.year)).replace(/\{(المادة|الصف|المعلم)\}/g,'');
+  // التعليمات العامة هي نص تكليف وضع الأسئلة (ما بعد جدول المواد وقبل التوقيع)
+  const all=String(qaText()).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),a=all.indexOf('[المواد]'),b=all.indexOf('[التوقيع]');
+  let gen=all.some(l=>l.includes('التقيد بتعليمات سير الاختبارات'))?'':'<div class="qb"><b>التقيد بتعليمات سير الاختبارات المعمَّمة عليكم.</b></div>',tb=[];
+  const flush=()=>{if(!tb.length)return;gen+=`<table class="pt qt qtm">${tb.map((r,i)=>`<tr>${r.map(c=>i?`<td>${vars(c)}</td>`:`<th>${vars(c)}</th>`).join('')}</tr>`).join('')}</table>`;tb=[]};
+  all.slice(a+1,b<0?all.length:b).forEach(l=>{if(l.includes(' | ')){tb.push(l.split(' | '));return}flush();
+    if(/^\[.*\]$|^شاكرين|^والله/.test(l))return;gen+=l.startsWith('•')?`<div class="qb">${vars(l.slice(1).trim())}</div>`:`<p>${vars(l)}</p>`});flush();
+  // ضوابط التربية الخاصة: قسما مراعاة حاجة الطالب وتكييف الأسئلة من نصها
+  const qs=String(qsText()).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let on=false,items=[];
+  qs.forEach(l=>{if(l.startsWith('## ')){on=/^## (أولًا|ثالثًا)/.test(l);return}if(on&&!l.startsWith('['))items.push(l)});
+  if(!items.length)items=qs.filter(l=>/^(\d+\.|•)/.test(l));
+  const spBlock=`<div class="qsh">ضوابط أسئلة التربية الخاصة</div><div class="qtwo">${items.map(l=>`<div class="qb">${vars(l.replace(/^(\d+\.|•)\s*/,''))}</div>`).join('')}</div>`;
+  return names.map(name=>{
+    const pick=f=>[...new Set(m[name].filter(f).map(r=>`${r.subj} — ${r.grade}`))];
+    const cols=[['غير المركزية',QT_NC,pick(r=>!cen[r.gid+'|'+r.subj])],['المركزية',QT_ALT,pick(r=>cen[r.gid+'|'+r.subj])],['التربية الخاصة','أسئلة مكيّفة للطلاب ذوي الإعاقة، بالتعاون مع معلم التربية الخاصة',pick(r=>sp.has(r.gid))]].filter(c=>c[2].length);
+    const rows=Math.max(...cols.map(c=>c[2].length));
+    const table=`<table class="pt qt qtc"><tr>${cols.map(c=>`<th style="width:${100/cols.length}%">${c[0]}</th>`).join('')}</tr><tr>${cols.map(c=>`<td class="qtd">${c[1]}</td>`).join('')}</tr>${rows>4?`<tr>${cols.map(c=>`<td class="qtd2"><div class="qgr" style="grid-template-columns:repeat(${cols.length===1?3:cols.length===2?2:1},1fr)">${c[2].map(x=>`<b>${esc(x)}</b>`).join('')}</div></td>`).join('')}</tr>`:Array.from({length:rows},(_,i)=>`<tr>${cols.map(c=>`<td><b>${esc(c[2][i]||'')}</b></td>`).join('')}</tr>`).join('')}</table>`;
+    return `<section class="page qa qtp"><div class="sfit">${qaHead(per)}<h2 class="qtl">تكليف وضع الأسئلة</h2><div class="qto"><span>المكرم الأستاذ / <b>${esc(name)}</b></span><span>وفقه الله</span></div><p>السلام عليكم ورحمة الله وبركاته، وبعد: فقد تقرر تكليفكم بوضع الأسئلة ونماذج الإجابة، وتسليمها قبل أسبوعين من بداية الاختبارات النهائية، وفق الآتي:</p>${table}<div class="qsh">الضوابط العامة</div>${gen}${cols.some(c=>c[0]==='التربية الخاصة')?spBlock:''}${signP().replace('</div></div>',`<br><span style="font-weight:400">التوقيع: ${DOT}</span></div></div>`).replace('margin-top:10mm','margin-top:3mm')}<div style="font-weight:700">توقيع المعلم: ${DOT}</div><img class="qft" src="${QA_FOOT}" alt=""></div></section>`}).join('');
+}
 function dQSped(){
   const none=t=>`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">${t}</div>`;
   const gs=spGrades();
@@ -2177,7 +2207,7 @@ function dCovers(){
   cv('كشوف الغياب اليومي ومحاضر الحالات','');
   return out.join('');
 }
-Object.assign(DOCFN,{decision:dDecision,subcoms:dSubcoms,decAll:()=>dDecision()+dSubcoms(),dec_control:()=>subPage('control'),dec_watch:()=>subPage('watch'),dec_correct:()=>subPage('correct'),dec_record:()=>subPage('record'),instr:dInstr,schedule:dSchedule,qassign:dQAssign,qalt:()=>dQAssign(true),qall:()=>dQAssign()+dQAssign(true)+dQSped(),qrec:dQRec,envl:dEnvl,qsped:dQSped,graders:dGraders,procAll:dProcAll,daily:dDaily,receive:dReceive,absent:dAbsent,cycle:dCycle,openclose:dOpenClose,minutes:dMinutes,covers:dCovers});
+Object.assign(DOCFN,{decision:dDecision,subcoms:dSubcoms,decAll:()=>dDecision()+dSubcoms(),dec_control:()=>subPage('control'),dec_watch:()=>subPage('watch'),dec_correct:()=>subPage('correct'),dec_record:()=>subPage('record'),instr:dInstr,schedule:dSchedule,qassign:dQAssign,qalt:()=>dQAssign(true),qall:()=>dQAssign()+dQAssign(true)+dQSped(),qteach:()=>dQTeach(),qrec:dQRec,envl:dEnvl,qsped:dQSped,graders:dGraders,procAll:dProcAll,daily:dDaily,receive:dReceive,absent:dAbsent,cycle:dCycle,openclose:dOpenClose,minutes:dMinutes,covers:dCovers});
 
 /* ================= تسجيل التبويبات ================= */
 TABS.splice(3,1,['schedule','٤. جدول الاختبارات'],['teachers','٥. المعلمون واللجان'],['assign','٦. الملاحظة والتصحيح'],['follow','٧. الغياب والمتابعة'],['print','٨. الطباعة']);
@@ -2187,7 +2217,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.67';
+const APP_VERSION='1.0.68';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
