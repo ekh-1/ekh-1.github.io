@@ -413,9 +413,16 @@ function sample(){
 
 /* ================= ٢. الطلاب ================= */
 let fG='',fQ='';
+// التربية الخاصة: العلامة محفوظة بالسجل المدني (لا في سجل الطالب) فتبقى بعد حذف الطلاب وإعادة استيرادهم
+const spKey=s=>s.nid?String(s.nid):s.name+'|'+s.gradeId;
+const isSped=s=>!!(S.sped&&S.sped[spKey(s)]);
+function spSet(s,on){S.sped=S.sped||{};if(on)S.sped[spKey(s)]=1;else delete S.sped[spKey(s)]}
+const spCount=()=>S.students.filter(isSped).length;
+let fSp='';
+function toggleSped(id,on){const s=S.students.find(x=>x.id===id);if(!s)return;spSet(s,on);save();$('spN').textContent=spCount();if(fSp)rRows()}
 function rStudents(){
   $('main').innerHTML=`
-  <div class="card"><h2>الطلاب <span class="pill">${S.students.length} طالب</span></h2>
+  <div class="card"><h2>الطلاب <span class="pill">${S.students.length} طالب</span> <span class="pill">تربية خاصة: <b id="spN">${spCount()}</b></span></h2>
    <p class="hint">تحميل ملف نور يتم من تبويب «بيانات المدرسة» (قسم استيراد بيانات الطلاب). هنا تراجع الطلاب وتولّد أرقام الجلوس.</p>
    <div class="bar">
     <span class="sp"></span>
@@ -426,20 +433,21 @@ function rStudents(){
    </div>
    <div class="bar">
     <select onchange="fG=this.value;rRows()"><option value="">كل الصفوف</option>${S.grades.map(g=>`<option value="${g.id}" ${fG===g.id?'selected':''}>${esc(g.name)} (${inGrade(g.id).length})</option>`).join('')}</select>
+    <select onchange="fSp=this.value;rRows()"><option value="">كل الطلاب</option><option value="1" ${fSp?'selected':''}>التربية الخاصة فقط</option></select>
     <input placeholder="بحث بالاسم أو رقم الجلوس" value="${esc(fQ)}" oninput="fQ=this.value;rRows()" style="min-width:260px">
    </div>
-   <div class="scroll"><table class="t"><thead><tr><th>م</th><th>اسم الطالب</th><th>رقم الهوية</th><th>الصف</th><th>الفصل</th><th>رقم الجلوس</th><th>اللجنة</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+   <div class="scroll"><table class="t"><thead><tr><th>م</th><th>اسم الطالب</th><th>رقم الهوية</th><th>تربية خاصة</th><th>الصف</th><th>الفصل</th><th>رقم الجلوس</th><th>اللجنة</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
   </div>`;
   rRows();
 }
 function rRows(){
   const q=fQ.trim();
-  const list=S.students.filter(s=>(!fG||s.gradeId===fG)&&(!q||s.name.includes(q)||String(s.seat||'').includes(q))).sort(cmp);
+  const list=S.students.filter(s=>(!fG||s.gradeId===fG)&&(!fSp||isSped(s))&&(!q||s.name.includes(q)||String(s.seat||'').includes(q))).sort(cmp);
   const copt=id=>`<option value="">— بدون —</option>`+S.committees.map(c=>`<option value="${c.id}" ${c.id===id?'selected':''}>${esc(c.name)}</option>`).join('');
-  $('rows').innerHTML=list.map((s,i)=>`<tr><td>${i+1}</td><td class="r">${esc(s.name)}</td><td>${esc(s.nid)}</td><td>${esc(gOf(s.gradeId)?.name)}</td><td>${esc(s.klass)}</td><td><b>${s.seat??'—'}</b></td>
+  $('rows').innerHTML=list.map((s,i)=>`<tr><td>${i+1}</td><td class="r">${esc(s.name)}</td><td>${esc(s.nid)}</td><td><input type="checkbox" aria-label="تربية خاصة: ${esc(s.name)}" ${isSped(s)?'checked':''} onchange="toggleSped('${s.id}',this.checked)" style="width:18px;height:18px"></td><td>${esc(gOf(s.gradeId)?.name)}</td><td>${esc(s.klass)}</td><td><b>${s.seat??'—'}</b></td>
    <td><select onchange="setCom('${s.id}',this.value)">${copt(s.committeeId)}</select></td>
    <td style="white-space:nowrap"><button class="btn sec sm" onclick="studentDlg('${s.id}')">تعديل</button> <button class="btn dan sm" onclick="delStudent('${s.id}')">حذف</button></td></tr>`).join('')
-   ||`<tr><td colspan="8" style="padding:26px;color:var(--mut)">لا يوجد طلاب. ابدأ بالاستيراد من ملف نور.</td></tr>`;
+   ||`<tr><td colspan="9" style="padding:26px;color:var(--mut)">${fSp?'لا يوجد طلاب تربية خاصة محددون.':'لا يوجد طلاب. ابدأ بالاستيراد من ملف نور.'}</td></tr>`;
 }
 // إعادة تسلسل أرقام صف حسب ترتيب اللجان (الطالب المنقول m يوضع بعد زملاء صفه في لجنته)؛ تعيد عدد الأرقام التي تغيّرت
 function reseqGrade(gid,m){
@@ -491,7 +499,9 @@ function saveStudent(id){
   let s=S.students.find(x=>x.id===id);
   if(!s){s={id:uid(),committeeId:null};S.students.push(s)}
   else if(s.committeeId){const o=dkey(s),n=dkeyOf(gradeId,$('s_k').value.trim()),c=s.committeeId;if(o!==n){dset(o,c,dget(o,c)-1);dset(n,c,dget(n,c)+1)}}
+  const sp=!!id&&isSped(s);if(sp)spSet(s,false);
   Object.assign(s,{name,nid:$('s_nid').value.trim(),gradeId,klass:$('s_k').value.trim(),seat});
+  if(sp)spSet(s,true);
   $('dlg').close();render();
 }
 function genSeats(alpha,silent){
@@ -619,8 +629,8 @@ function zipStore(files){
   e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csz,true);e.setUint32(16,off,true);
   return new Blob([...parts,...cen,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
-const TPL_COLS=['الاسم','السجل المدني','الصف','الفصل'];
-function tplBlob(COLS=TPL_COLS,sheet='الطلاب',W=[38,18,22,10],TXTC=[1]){
+const TPL_COLS=['الاسم','السجل المدني','الصف','الفصل','تربية خاصة'];
+function tplBlob(COLS=TPL_COLS,sheet='الطلاب',W=[38,18,22,10,14],TXTC=[1]){
   const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const cells=COLS.map((t,i)=>`<c r="${'ABCDEFGH'[i]}1" t="inlineStr" s="1"><is><t>${t}</t></is></c>`).join('');
   const colsX=W.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}"${TXTC.includes(i)?' style="2"':''} customWidth="1"/>`).join('');
@@ -671,7 +681,7 @@ async function importTeachers(file){
     render();toast(`تمت إضافة ${add} وتحديث ${upd} من القالب`);
   }catch(e){console.error(e);alert('تعذرت قراءة الملف. تأكد أنه قالب المعلمين بصيغة Excel.')}
 }
-const TPL_HINT='حقول القالب: <b>الاسم</b>، <b>السجل المدني</b>، <b>الصف</b>، <b>الفصل</b>. نزّل القالب وسجّل فيه الطلاب ثم ارفعه.';
+const TPL_HINT='حقول القالب: <b>الاسم</b>، <b>السجل المدني</b>، <b>الصف</b>، <b>الفصل</b>، <b>تربية خاصة</b> (اكتب «نعم» للطالب المشمول). نزّل القالب وسجّل فيه الطلاب ثم ارفعه.';
 /* ----- قارئ ملفات Excel القديمة xls (BIFF8 داخل حاوية OLE2) — كما يصدّرها نظام نور ----- */
 function readXls(buf){
   const u=new Uint8Array(buf),dv=new DataView(buf);
@@ -773,7 +783,7 @@ function startImport(rows){
   if(name<0){ // بلا عناوين: أطول عمود نصي
     let bl=-1;for(let c=0;c<width;c++){const l=rows.reduce((a,r)=>a+(/[ء-ي]/.test(r[c]||'')?String(r[c]).length:0),0);if(l>bl){bl=l;name=c}}
   }
-  IMP={rows,h,width,name,nid:find('الهويه','السجل','رقم الطالب'),grade:find('الصف'),klass:find('الفصل','الشعبه'),fixed:fG||S.grades[0].id,gmap:{},replace:false};
+  IMP={rows,h,width,name,nid:find('الهويه','السجل','رقم الطالب'),grade:find('الصف'),klass:find('الفصل','الشعبه'),sped:find('تربيه خاصه','التربيه الخاصه'),fixed:fG||S.grades[0].id,gmap:{},replace:false};
   if(NOORF){NOORF=false;if(noorImport())return;toast('لم يُعثر على عمود «رقم الصف» بترميز نور؛ طابق الأعمدة يدوياً')}
   impDlg();
 }
@@ -825,8 +835,11 @@ function doImport(){
     const gradeId=I.grade>=0?I.gmap[String(r[I.grade]||'').trim()]:I.fixed;
     if(!gradeId){skip++;continue}
     const nid=I.nid>=0?String(r[I.nid]||'').trim():'';
-    if(S.students.some(s=>nid?s.nid===nid:(s.name===name&&s.gradeId===gradeId))){skip++;continue}
-    S.students.push({id:uid(),name,nid,gradeId,klass:I.klass>=0?String(r[I.klass]||'').trim():'',seat:null,committeeId:null});add++;
+    const yes=I.sped>=0&&/^(نعم|صح|1|✓|✔|x|yes|true)$/i.test(lat(r[I.sped]));
+    const old=S.students.find(s=>nid?s.nid===nid:(s.name===name&&s.gradeId===gradeId));
+    if(old){if(yes)spSet(old,true);skip++;continue}
+    const st={id:uid(),name,nid,gradeId,klass:I.klass>=0?String(r[I.klass]||'').trim():'',seat:null,committeeId:null};
+    S.students.push(st);if(yes)spSet(st,true);add++;
   }
   $('dlg').close();fG='';render();
   toast(`تم استيراد ${add} طالب`+(skip?`، وتجاهل ${skip} (مكرر أو بلا صف)`:''));
@@ -2134,7 +2147,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.54';
+const APP_VERSION='1.0.55';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
