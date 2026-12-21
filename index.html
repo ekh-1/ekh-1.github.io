@@ -2041,7 +2041,7 @@ function dQRec4(){
 // تعهد إنهاء المنهج: ورقة لكل معلم بمواده وصفوفه (من «معلم المادة» في جدول الاختبارات)،
 // ومن ليس له مواد في الجدول تُترك له خمسة أسطر فارغة للكتابة اليدوية
 function pledgeNames(){
-  const m=qaList(),own=S.teachers.filter(t=>String(t.name||'').trim()&&(t.job||'معلم')==='معلم').map(t=>t.name);
+  const m=qaList(),own=S.teachers.filter(t=>String(t.name||'').trim()&&!/مدير|وكيل|موجه|[إا]داري/.test(t.job||'')).map(t=>t.name);
   return [...new Set([...Object.keys(m),...(P.subj||P.stage?[]:own)])].sort((a,b)=>a.localeCompare(b,'ar'));
 }
 function dPledge(){
@@ -2363,7 +2363,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.80';
+const APP_VERSION='1.0.81';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
