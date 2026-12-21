@@ -200,6 +200,8 @@ div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 .page[class*="cyc"]>table.pt{flex:1 0 auto}
 .page.cyc1 .cy,.page.cyc2 .cy,.page.cyc3 .cy{line-height:2.5}
 @media print{.page.land[class*="cyc"]{height:188mm;padding:0 3mm;box-sizing:border-box;overflow:hidden}}
+.cyd{display:inline-block;width:5.5mm}
+.page[class*="cyc"] .cy .cyy{font-size:.9em}
 .cyq{display:inline-block;width:11mm}
 .page[class*="cyc"] .pt td,.page[class*="cyc"] .pt th{padding-left:2px;padding-right:2px}
 b.cyn{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden}.page.cyc5 .cy{font-size:7.5pt;line-height:1.6}.page.cyc6 .cy{font-size:6.8pt;line-height:1.75}.page.cyc6 .pt{font-size:8pt!important;line-height:1.25}.page.cyc6 .pt td,.page.cyc6 .pt th{padding-top:0;padding-bottom:0}.page.cyc6 .hd{font-size:8.5pt;line-height:1.5}
@@ -2179,7 +2181,7 @@ function name3(n){
   return o.join(' ');
 }
 function dCycle(){
-  const cellT=(lbl='المستلم')=>`<div class="cy">عدد أوراق الإجابة (<span class="cyq"></span>)<br>${lbl}: ..................<br>التوقيع: ..................<br>التاريخ: &nbsp; / &nbsp; / ${esc(S.school.year)}هـ</div>`;
+  const cellT=(lbl='المستلم')=>`<div class="cy">عدد أوراق الإجابة (<span class="cyq"></span>)<br>${lbl}: ..................<br>التوقيع: ..................<br>التاريخ:<span class="cyd"></span>/<span class="cyd"></span>/<span class="cyy">${esc(S.school.year)}هـ</span></div>`;
   return stages().map(st=>{
     const gs=stageGrades(st);
     // كل يوم اختبار يبدأ في صفحة أفقية جديدة
@@ -2187,7 +2189,7 @@ function dCycle(){
       for(let i=0;i<all.length;i+=6)parts.push(all.slice(i,i+6));
       return parts.map(g2=>{const body=g2.map((g,i)=>{const r=(S.grading[d.id]||{})[g.id]||{};
         return `<tr>${i?'':`<th rowspan="${g2.length}">${esc(d.day)}<br>${dv(d.date)}${d.date?'هـ':''}</th>`}<td><b>${esc(ex(d.id,g.id).subj)}</b></td><td>${esc(g.name)}<br><b>${inGrade(g.id).length}</b></td>
-        <td><b class="cyn">${esc(name3(r.c))}</b>${cellT()}</td><td>${cellT()}</td><td><b class="cyn">${esc(name3(r.r))}</b>${cellT()}</td><td>${cellT()}</td><td>${cellT('الراصد')}</td><td><div class="cy">الاسم: ..................<br>التوقيع: ..................<br>التاريخ: &nbsp; / &nbsp; / ${esc(S.school.year)}هـ</div></td><td>${cellT()}</td></tr>`}).join('');
+        <td><b class="cyn">${esc(name3(r.c))}</b>${cellT()}</td><td>${cellT()}</td><td><b class="cyn">${esc(name3(r.r))}</b>${cellT()}</td><td>${cellT()}</td><td>${cellT('الراصد')}</td><td><div class="cy">الاسم: ..................<br>التوقيع: ..................<br>التاريخ:<span class="cyd"></span>/<span class="cyd"></span>/<span class="cyy">${esc(S.school.year)}هـ</span></div></td><td>${cellT()}</td></tr>`}).join('');
     return `<section class="page land cyc${g2.length}">${head('استلام وتسليم أوراق الإجابة بين لجان التصحيح والمراجعة والرصد والمطابقة',esc(examLine())+' — '+STN[st])}
     <table class="pt" style="font-size:9pt"><thead><tr><th>يوم وتاريخ المادة</th><th>المادة</th><th>الصف وعدد طلابه</th><th>المصحح وتوقيع الاستلام</th><th>الاستلام من المصحح</th><th>المراجع وتوقيع الاستلام</th><th>الاستلام من المراجع</th><th>رصد معلم المادة والتوقيع على صحة كشف الرصد المطبوع من نور</th><th>تمت المطابقة للكشف المطبوع من نور مع ورق الإجابة والرصد صحيح</th><th>المستلم بعد الرصد للأوراق ولكشف الرصد المعتمد من نور</th></tr></thead><tbody>${body}</tbody></table></section>`;
       }).join('');
@@ -2298,7 +2300,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.74';
+const APP_VERSION='1.0.75';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
