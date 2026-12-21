@@ -220,9 +220,9 @@ div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 .pldg .cb{display:inline-block;width:3.6mm;height:3.6mm;border:1.4px solid #000;margin-inline-end:2mm;vertical-align:-0.4mm}.pldg .plh th,.pldg .plh td{text-align:center}
 .pldg .plt{width:80%;margin:6mm auto}.pldg .plt th{background:#cff6f6!important}.pldg .plt td{height:9mm;text-align:center}
 .pldg.plm .plt{margin:3mm auto}.pldg.plm .plt td{height:5.5mm;line-height:1.3;padding:0 3px}
-.pldg.plm .plb{margin-top:2mm;line-height:1.9;padding-bottom:4mm}.pldg.plm .pll{height:8mm}.pldg.plm .pls{margin-top:4mm}.pldg.plm .pln{margin:4mm 0 0}
-.pldg .plb{border:1px solid #000;padding:4mm 5mm 8mm;margin-top:6mm;line-height:2.2;font-size:13pt}.pldg .plb p{margin:0}
-.pldg .pll{border-bottom:1px dotted #000;height:10mm}
+.pldg.plm .plb{margin-top:2mm;line-height:1.7;padding-bottom:2mm}.pldg.plm .pll{height:6mm}.pldg.plm .pls{margin-top:4mm}.pldg.plm .pln{margin:4mm 0 0}
+.pldg .plb{border:1px solid #000;padding:2mm 4mm 3mm;margin-top:4mm;line-height:1.8;font-size:12pt}.pldg .plb p{margin:0}
+.pldg .pll{border-bottom:1px dotted #000;height:7mm}
 .pldg .pls{margin-top:8mm}.pldg .pls td{height:10mm}
 .pldg .pln{margin-top:8mm;line-height:2}
 .cyq{display:inline-block;width:11mm}
@@ -2039,7 +2039,7 @@ function dQRec4(){
 }
 
 // تعهد إنهاء المنهج: ورقة لكل معلم بمواده وصفوفه (من «معلم المادة» في جدول الاختبارات)،
-// ومن ليس له مواد في الجدول تُترك له خمسة أسطر فارغة للكتابة اليدوية
+// ومن ليس له مواد في الجدول تُترك له ستة أسطر فارغة للكتابة اليدوية
 function pledgeNames(){
   const m=qaList(),own=S.teachers.filter(t=>String(t.name||'').trim()&&!/مدير|وكيل|موجه|[إا]داري/.test(t.job||'')).map(t=>t.name);
   return [...new Set([...Object.keys(m),...(P.subj||P.stage?[]:own)])].sort((a,b)=>a.localeCompare(b,'ar'));
@@ -2049,16 +2049,16 @@ function dPledge(){
   const list=names.map(name=>({name,rows:(m[name]||[]).filter(r=>!P.subj||r.subj===P.subj).sort((a,b)=>S.grades.findIndex(g=>g.id===a.gid)-S.grades.findIndex(g=>g.id===b.gid))})).filter(x=>x.rows.length||!(P.subj||P.stage));
   if(!list.length){if(P.tch||P.subj||P.stage)return `<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد مواد لهذا الاختيار.</div>`;list.push({name:'',rows:[]})}
   const CB='<i class="cb"></i>',dots='.'.repeat(60);
-  return list.map(({name,rows})=>{const rs=rows.length?[...rows,...Array(Math.max(0,3-rows.length)).fill(null)]:Array(5).fill(null);
-    return `<section class="page pldg${rs.length>6?' plm':''}">${head(esc(examLine()))}
+  return list.map(({name,rows})=>{const rs=rows.length?[...rows,...Array(Math.max(0,3-rows.length)).fill(null)]:Array(6).fill(null);
+    return `<section class="page pldg${rs.length>6?' plm':''}"><div class="sfit">${head(esc(examLine()))}
    <table class="pt plh"><tr><th style="width:16%">اسم النموذج</th><td><b>إقرار معلم المادة بإنهاء المقررات الدراسية في وقتها المحدد</b></td><th style="width:16%">رقم النموذج</th><th style="width:10%">17</th></tr></table>
    <table class="pt plt"><thead><tr><th style="width:14%">م</th><th>المادة</th><th style="width:30%">الصف</th></tr></thead><tbody>${rs.map((r,i)=>`<tr><td>${r||!rows.length?i+1:''}</td><td>${r?`<b>${esc(r.subj)}</b>`:''}</td><td>${r?esc(r.grade):''}</td></tr>`).join('')}</tbody></table>
    <div class="plb"><p>أقر أنا المعلم / <b>${name?esc(name):dots}</b> بأنني:</p>
      <p>${CB} انتهيت من تدريس كامل المقررات الدراسية في الوقت المحدد.</p>
      <p>${CB} لم أنتهِ من تدريس كامل المقرر الدراسي لمادة ${'.'.repeat(40)} للأسباب التالية:</p>
-     ${'<div class="pll"></div>'.repeat(4)}</div>
+     ${'<div class="pll"></div>'.repeat(2)}</div>
    <table class="pt pls"><tr><th>معلم المادة:</th><td style="width:30%">${esc(name)}</td><th>التوقيع:</th><td style="width:18%"></td><th>التاريخ:</th><td style="white-space:nowrap">&emsp;&emsp;/&emsp;&emsp;/ ${esc(S.school.year)}هـ</td></tr></table>
-   <ul class="pln"><li>يُسلَّم الإقرار لوكيل المدرسة.</li><li>يُحفظ بملف أعمال الاختبارات.</li></ul></section>`}).join('');
+   <ul class="pln"><li>يُسلَّم الإقرار لوكيل المدرسة.</li><li>يُحفظ بملف أعمال الاختبارات.</li></ul></div></section>`}).join('');
 }
 
 // ملصق ظرف الأسئلة: ورقة A4 أفقية بنصفين، كل نصف لمادة صف من جدول الاختبارات
@@ -2363,7 +2363,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.81';
+const APP_VERSION='1.0.83';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
