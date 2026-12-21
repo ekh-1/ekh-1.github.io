@@ -205,6 +205,8 @@ div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 /* استلام التحكم والضبط حسب المرحلة: صفحة لكل يوم يملؤها الجدول */
 .page.land.rcv{display:flex;flex-direction:column;min-height:194mm}
 .page.rcv>table.pt{flex:1 0 auto}
+.page.cyc1>table.pt,.page.cyc2>table.pt{flex:0 0 auto!important}
+.page.cyc1 .pt tbody tr,.page.cyc2 .pt tbody tr{height:45mm}
 .page.rcv .pt td,.page.rcv .pt th{line-height:1.3;padding:1px 3px}
 .page.rcv .pt{font-size:10pt!important}
 .page.rcv .hd .hg img{height:15mm}
@@ -969,12 +971,12 @@ let _pdoc='';
 function rPrint(){
   // كشف التسليم يُملأ من جدول الاختبارات (المادة واليوم والتاريخ والفترة) تلقائياً: الافتراضي «كل الأيام»
   if(P.doc!==_pdoc){if(P.doc==='delivery'&&!P.day&&S.days.length)P.day='all';_pdoc=P.doc}
-  const show=k=>FILT[k].includes(P.doc)?'':'data-off';
+  const show=k=>FILT[k].includes(P.doc)||(P.doc==='receive'&&(k==='com'||k==='grade'))||(P.doc==='cycle'&&k==='grade')?'':'data-off';
   $('main').innerHTML=`<div class="print-wrap">
   <div class="card opts noprint"><h2>المطبوعات</h2>
    <label class="f">النموذج<select onchange="P.doc=this.value;rPrint()">${docOptions()}</select></label>
    <label class="f" ${show('com')}>اللجنة<select onchange="P.com=this.value;rSheets()"><option value="">كل اللجان</option>${S.committees.map(c=>`<option value="${c.id}" ${P.com===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
-   <label class="f" ${show('grade')}>الصف<select onchange="P.grade=this.value;QA_DOCS.includes(P.doc)?rPrint():rSheets()"><option value="">كل الصفوف</option>${docGrades().map(g=>`<option value="${g.id}" ${P.grade===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label>
+   <label class="f" ${show('grade')}>الصف<select onchange="P.grade=this.value;QA_DOCS.includes(P.doc)?rPrint():rSheets()"><option value="">كل الصفوف</option>${docGrades().filter(g=>!P.stage||!(P.doc==='receive'||P.doc==='cycle')||g.stage===P.stage).map(g=>`<option value="${g.id}" ${P.grade===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label>
    <label class="f" ${show('order')}>ترتيب الطلاب داخل اللجنة<select onchange="P.order=this.value;rSheets()"><option value="grade" ${P.order==='grade'?'selected':''}>حسب الصف ثم رقم الجلوس</option><option value="mix" ${P.order==='mix'?'selected':''}>بالتناوب بين الصفوف (ترتيب الجلوس)</option></select></label>
    ${extraOpts()}${qaOpts()}
    ${P.doc==='labels'?labPanel():''}
@@ -1819,8 +1821,8 @@ Object.assign(P,{kind:'',subj:'',tch:'',day:'',stage:'',mtype:'m1',student:''});
 const MT={m1:'تعهد طالب (تأخر 15 دقيقة فأقل)',m2:'محضر تأخر طالب (أكثر من 15 دقيقة)',m3:'محضر غياب طالب عن الاختبار',m4:'محضر مخالفة الأنظمة والتعليمات',m5:'محضر غش',m6:'دليل التعامل مع حالات الغش'};
 function extraOpts(){
   const has=(a)=>a.includes(P.doc),off=on=>on?'':'data-off';let h='';
-    h+=`<label class="f" ${off(has(['daily','delivery','receive','openclose','minutes','absent']))}>اليوم<select onchange="P.day=this.value;rSheets()">${P.doc==='delivery'||P.doc==='minutes'||P.doc==='openclose'?`<option value="">بدون تحديد يوم (نموذج فارغ)</option><option value="all" ${P.day==='all'?'selected':''}>كل الأيام</option>`:'<option value="">كل الأيام</option>'}${S.days.map(d=>`<option value="${d.id}" ${P.day===d.id?'selected':''}>${esc(dayLbl(d))}</option>`).join('')}</select></label>`;
-    h+=`<label class="f" ${off(has(['cycle','covers','absent','receive']))}>المرحلة<select onchange="P.stage=this.value;rSheets()"><option value="">الكل</option>${['p','m'].map(k=>`<option value="${k}" ${P.stage===k?'selected':''}>${STN[k]}</option>`).join('')}</select></label>`;
+    h+=`<label class="f" ${off(has(['daily','delivery','receive','cycle','openclose','minutes','absent']))}>اليوم<select onchange="P.day=this.value;rSheets()">${P.doc==='delivery'||P.doc==='minutes'||P.doc==='openclose'?`<option value="">بدون تحديد يوم (نموذج فارغ)</option><option value="all" ${P.day==='all'?'selected':''}>كل الأيام</option>`:'<option value="">كل الأيام</option>'}${S.days.map(d=>`<option value="${d.id}" ${P.day===d.id?'selected':''}>${esc(dayLbl(d))}</option>`).join('')}</select></label>`;
+    h+=`<label class="f" ${off(has(['cycle','covers','absent','receive']))}>المرحلة<select onchange="P.stage=this.value;if(P.stage&&P.grade&&(gOf(P.grade)||{}).stage!==P.stage)P.grade='';rPrint()"><option value="">الكل</option>${['p','m'].map(k=>`<option value="${k}" ${P.stage===k?'selected':''}>${STN[k]}</option>`).join('')}</select></label>`;
   {const mOff=off(P.doc==='minutes');
     const list=S.students.filter(s=>!P.grade||s.gradeId===P.grade).sort(cmp);
     h+=`<label class="f" ${mOff}>نوع المحضر<select onchange="P.mtype=this.value;rSheets()">${Object.entries(MT).map(([k,v])=>`<option value="${k}" ${P.mtype===k?'selected':''}>${v}</option>`).join('')}</select></label>
@@ -2155,9 +2157,10 @@ function dDelivery2(){
 DOCFN.delivery=dDelivery2;
 // تصفية المرحلة: «الكل» لكل اللجان معًا، أو لجان مرحلة واحدة وصفوفها. كل يوم في صفحة تملؤها
 function dReceive(st){
-  const ids=st?new Set(stageGrades(st).map(g=>g.id)):null,gsOf=(d,c)=>comGrades(d,c).filter(g=>!ids||ids.has(g.id));
+  // تصفية اللجنة والصف (واليوم عبر pDays)، وكل خانة فارغة تعني «الكل»
+  const ids=st?new Set(stageGrades(st).map(g=>g.id)):null,gsOf=(d,c)=>comGrades(d,c).filter(g=>(!ids||ids.has(g.id))&&(!P.grade||g.id===P.grade));
   return pDays().map(d=>{
-    const coms=activeComs(d.id).filter(c=>gsOf(d.id,c).length);if(!coms.length)return '';
+    const coms=activeComs(d.id).filter(c=>(!P.com||c.id===P.com)&&gsOf(d.id,c).length);if(!coms.length)return '';
     const rec=!!S.absent[d.id],pr=S.proc[d.id]||{};
     return `<section class="page land rcv${coms.reduce((a,c)=>a+gsOf(d.id,c).length,0)>14?' rcvd':''}">${head('استلام لجنة التحكم والضبط لأوراق الإجابة من اللجان',esc(examLine())+(st?' — '+STN[st]:''))}
     <table class="pt" style="font-size:10.5pt"><thead><tr><th rowspan="2">اليوم والتاريخ</th><th rowspan="2">اللجنة</th><th rowspan="2">الفترة</th><th rowspan="2">المادة</th><th rowspan="2">الصف</th><th rowspan="2">عدد طلاب المادة في اللجنة</th><th colspan="3">عدد أوراق الإجابة الفعلية</th><th colspan="2">الملاحظ المسلِّم لأوراق اللجنة</th><th colspan="2">لجنة التحكم والضبط (استلام الأوراق)</th></tr>
@@ -2198,7 +2201,7 @@ function dCycle(){
   return stages().map(st=>{
     const gs=stageGrades(st);
     // كل يوم اختبار يبدأ في صفحة أفقية جديدة
-    return S.days.map(d=>{const all=gs.filter(g=>hasEx(d.id,g.id)),parts=[];
+    return pDays().map(d=>{const all=gs.filter(g=>(!P.grade||g.id===P.grade)&&hasEx(d.id,g.id)),parts=[];
       for(let i=0;i<all.length;i+=6)parts.push(all.slice(i,i+6));
       return parts.map(g2=>{const body=g2.map((g,i)=>{const r=(S.grading[d.id]||{})[g.id]||{};
         return `<tr>${i?'':`<th rowspan="${g2.length}">${esc(d.day)}<br>${dv(d.date)}${d.date?'هـ':''}</th>`}<td><b>${esc(ex(d.id,g.id).subj)}</b></td><td>${esc(g.name)}<br><b>${inGrade(g.id).length}</b></td>
@@ -2313,7 +2316,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.78';
+const APP_VERSION='1.0.79';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
