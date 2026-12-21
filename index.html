@@ -194,10 +194,15 @@ div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 .bx h3{text-align:center;margin:3mm 0;font-size:15pt}
 .lines div{border-bottom:1px dotted #000;height:9mm}
 .cy{font-size:8pt;line-height:2.7;text-align:right;white-space:nowrap}
-.page.cyc4 .cy{line-height:2.35}
+.page.cyc4 .cy{line-height:1.9}
+/* كشف دورة الأوراق: مواد اليوم في صفحة واحدة، والجدول يملؤها من أعلى إلى أسفل */
+.page.land[class*="cyc"]{display:flex;flex-direction:column;height:194mm;min-height:0}
+.page[class*="cyc"]>table.pt{flex:1 0 auto}
+.page.cyc1 .cy,.page.cyc2 .cy,.page.cyc3 .cy{line-height:2.5}
+@media print{.page.land[class*="cyc"]{height:188mm;padding:0 3mm;box-sizing:border-box;overflow:hidden}}
 .cyq{display:inline-block;width:11mm}
 .page[class*="cyc"] .pt td,.page[class*="cyc"] .pt th{padding-left:2px;padding-right:2px}
-b.cyn{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden}.page.cyc5 .cy{font-size:7.5pt;line-height:1.95}.page.cyc6 .cy{font-size:6.8pt;line-height:2}.page.cyc6 .pt{font-size:8pt!important;line-height:1.25}.page.cyc6 .pt td,.page.cyc6 .pt th{padding-top:0;padding-bottom:0}.page.cyc6 .hd{font-size:8.5pt;line-height:1.5}
+b.cyn{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden}.page.cyc5 .cy{font-size:7.5pt;line-height:1.6}.page.cyc6 .cy{font-size:6.8pt;line-height:1.75}.page.cyc6 .pt{font-size:8pt!important;line-height:1.25}.page.cyc6 .pt td,.page.cyc6 .pt th{padding-top:0;padding-bottom:0}.page.cyc6 .hd{font-size:8.5pt;line-height:1.5}
 .page.cyc5 .pt td,.page.cyc6 .pt td{padding-top:1px;padding-bottom:1px}.page.cyc5 .pt thead th,.page.cyc6 .pt thead th{font-size:8pt;line-height:1.3}.page.cyc6 .hd .hg img{height:15mm}.page.cyc6 .ht{margin:3px 0 5px}
 .page.cover{display:flex;flex-direction:column;text-align:center}
 .cover .cf{flex:1;position:relative;display:flex;flex-direction:column;border:2.2pt solid #0b5247;outline:.8pt solid #b08d2e;outline-offset:-3.2mm;padding:8mm 11mm 7mm}
@@ -2293,7 +2298,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.73';
+const APP_VERSION='1.0.74';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
