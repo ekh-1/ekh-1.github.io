@@ -215,6 +215,16 @@ div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 .page.rcvd .pt td,.page.rcvd .pt th{line-height:1.15;padding:0 2px}
 .page.rcvd .pt tbody td{white-space:nowrap}
 @media print{.page.land.rcv{min-height:188mm;padding:0 3mm;box-sizing:border-box}}
+/* تعهد إنهاء المنهج */
+.pldg .plh th{background:#0cc0c0!important}
+.pldg .cb{display:inline-block;width:3.6mm;height:3.6mm;border:1.4px solid #000;margin-inline-end:2mm;vertical-align:-0.4mm}.pldg .plh th,.pldg .plh td{text-align:center}
+.pldg .plt{width:80%;margin:6mm auto}.pldg .plt th{background:#cff6f6!important}.pldg .plt td{height:9mm;text-align:center}
+.pldg.plm .plt{margin:3mm auto}.pldg.plm .plt td{height:5.5mm;line-height:1.3;padding:0 3px}
+.pldg.plm .plb{margin-top:2mm;line-height:1.9;padding-bottom:4mm}.pldg.plm .pll{height:8mm}.pldg.plm .pls{margin-top:4mm}.pldg.plm .pln{margin:4mm 0 0}
+.pldg .plb{border:1px solid #000;padding:4mm 5mm 8mm;margin-top:6mm;line-height:2.2;font-size:13pt}.pldg .plb p{margin:0}
+.pldg .pll{border-bottom:1px dotted #000;height:10mm}
+.pldg .pls{margin-top:8mm}.pldg .pls td{height:10mm}
+.pldg .pln{margin-top:8mm;line-height:2}
 .cyq{display:inline-block;width:11mm}
 .page[class*="cyc"] .pt td,.page[class*="cyc"] .pt th{padding-left:2px;padding-right:2px}
 b.cyn{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden}.page.cyc5 .cy{font-size:7.5pt;line-height:1.6}.page.cyc6 .cy{font-size:6.8pt;line-height:1.75}.page.cyc6 .pt{font-size:8pt!important;line-height:1.25}.page.cyc6 .pt td,.page.cyc6 .pt th{padding-top:0;padding-bottom:0}.page.cyc6 .hd{font-size:8.5pt;line-height:1.5}
@@ -327,9 +337,11 @@ const gIdx=id=>S.grades.findIndex(g=>g.id===id);
 const gOf=id=>S.grades.find(g=>g.id===id);
 const cOf=id=>S.committees.find(c=>c.id===id);
 const cmp=(a,b)=>gIdx(a.gradeId)-gIdx(b.gradeId)||(a.seat||1e9)-(b.seat||1e9)||a.name.localeCompare(b.name,'ar');
-const inGrade=id=>S.students.filter(s=>s.gradeId===id).sort(cmp);
-const inCom=id=>S.students.filter(s=>s.committeeId===id).sort(cmp);
-const usedGrades=()=>S.grades.filter(g=>S.students.some(s=>s.gradeId===g.id));
+const inGrade=id=>S.students.filter(s=>s.gradeId===id&&inView(gOf(s.gradeId))).sort(cmp);
+const inCom=id=>S.students.filter(s=>s.committeeId===id&&inView(gOf(s.gradeId))).sort(cmp);
+var PV=false; // يكون true أثناء توليد نموذج الطباعة فقط، فتُطبَّق تصفية الصف والمرحلة على البيانات
+const inView=g=>!PV||!g||((!P.grade||g.id===P.grade)&&(!P.stage||g.stage===P.stage));
+const usedGrades=()=>S.grades.filter(g=>inView(g)&&S.students.some(s=>s.gradeId===g.id));
 const dget=(g,c)=>(S.dist[g]&&S.dist[g][c])||0;
 function dset(g,c,v){(S.dist[g]=S.dist[g]||{})[c]=Math.max(0,v|0)}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
@@ -959,7 +971,7 @@ const DOCS={
   delivery:'كشف تسليم أوراق الإجابة في اللجنة',
   seats:'كشف أرقام الجلوس حسب الصف',
   qassign:'تكليف وضع الأسئلة لغير المركزية',qalt:'تكليف وضع أسئلة البديل للمركزي',qall:'طباعة جميع تكليفات الأسئلة',qteach:'تكليفات جميع أسئلة المعلم',
-  qrec:'نموذج بيان استلام الأسئلة',qrec2:'نموذج استلام الأسئلة ٢',qrec3:'نموذج استلام الأسئلة ٣',qrec4:'نموذج استلام الأسئلة ٤',
+  qrec:'نموذج بيان استلام الأسئلة',qrec2:'نموذج استلام الأسئلة ٢',qrec3:'نموذج استلام الأسئلة ٣',qrec4:'نموذج استلام الأسئلة ٤',pledge:'تعهد إنهاء المنهج',
   envl:'بيانات ظرف أسئلة مادة',
   qsped:'تكليف أسئلة التربية الخاصة'
 };
@@ -971,12 +983,13 @@ let _pdoc='';
 function rPrint(){
   // كشف التسليم يُملأ من جدول الاختبارات (المادة واليوم والتاريخ والفترة) تلقائياً: الافتراضي «كل الأيام»
   if(P.doc!==_pdoc){if(P.doc==='delivery'&&!P.day&&S.days.length)P.day='all';_pdoc=P.doc}
-  const show=k=>FILT[k].includes(P.doc)||(P.doc==='receive'&&(k==='com'||k==='grade'))||(P.doc==='cycle'&&k==='grade')?'':'data-off';
+  if(hasF('stage')&&P.stage&&P.grade&&(gOf(P.grade)||{}).stage!==P.stage)P.grade='';
+  const show=k=>hasF(k)?'':'data-off';
   $('main').innerHTML=`<div class="print-wrap">
   <div class="card opts noprint"><h2>المطبوعات</h2>
    <label class="f">النموذج<select onchange="P.doc=this.value;rPrint()">${docOptions()}</select></label>
    <label class="f" ${show('com')}>اللجنة<select onchange="P.com=this.value;rSheets()"><option value="">كل اللجان</option>${S.committees.map(c=>`<option value="${c.id}" ${P.com===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
-   <label class="f" ${show('grade')}>الصف<select onchange="P.grade=this.value;QA_DOCS.includes(P.doc)?rPrint():rSheets()"><option value="">كل الصفوف</option>${docGrades().filter(g=>!P.stage||!(P.doc==='receive'||P.doc==='cycle')||g.stage===P.stage).map(g=>`<option value="${g.id}" ${P.grade===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label>
+   <label class="f" ${show('grade')}>الصف<select onchange="P.grade=this.value;QA_DOCS.includes(P.doc)?rPrint():rSheets()"><option value="">كل الصفوف</option>${docGrades().filter(g=>!P.stage||!hasF('stage')||g.stage===P.stage).map(g=>`<option value="${g.id}" ${P.grade===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select></label>
    <label class="f" ${show('order')}>ترتيب الطلاب داخل اللجنة<select onchange="P.order=this.value;rSheets()"><option value="grade" ${P.order==='grade'?'selected':''}>حسب الصف ثم رقم الجلوس</option><option value="mix" ${P.order==='mix'?'selected':''}>بالتناوب بين الصفوف (ترتيب الجلوس)</option></select></label>
    ${extraOpts()}${qaOpts()}
    ${P.doc==='labels'?labPanel():''}
@@ -1049,11 +1062,21 @@ function fitNw(){document.querySelectorAll('#sheets table.nwfit').forEach(t=>{le
 // اسم المعلم في كشف دورة الأوراق: يُصغَّر خطه حتى يبقى في سطر واحد دون توسيع العمود
 function fitCyn(){document.querySelectorAll('#sheets b.cyn').forEach(b=>{b.style.fontSize='';let fs=parseFloat(getComputedStyle(b).fontSize);
   while(fs>6&&b.scrollWidth>b.clientWidth){fs-=.25;b.style.fontSize=fs+'px'}})}
+// خانات التصفية المرتبطة ببيانات كل نموذج؛ غير المذكورة تبقى معطّلة ولا تؤثر عليه
+const FQ=['grade','stage'],FMAP={qassign:FQ,qalt:FQ,qsped:FQ,qall:FQ,qteach:FQ,qrec:FQ,qrec2:FQ,qrec3:FQ,qrec4:FQ,envl:FQ,
+  schedule:['grade','stage','day'],graders:['grade','stage','day'],procAll:['day'],statement:['com','grade','stage'],door:['com','grade','stage'],seats:['com','grade','stage'],
+  labels:['com','grade','stage','order'],roll:['com','grade','stage','order'],delivery:['com','grade','stage','order','day'],daily:['com','grade','stage','day'],receive:['com','grade','stage','day'],
+  pledge:['stage'],openclose:['grade','stage','day'],absent:['grade','stage','day'],minutes:['grade','stage','day'],cycle:['grade','stage','day'],covers:['stage']};
+const hasF=k=>(FMAP[P.doc]||[]).includes(k);
+function renderDoc(){
+  const keep={...P};['com','grade','stage','day'].forEach(k=>{if(!hasF(k))P[k]=''});if(!hasF('order'))P.order='grade';
+  PV=true;try{return DOCFN[P.doc]()}finally{PV=false;Object.assign(P,keep)}
+}
 function rSheets(){
   let st=$('pgstyle');if(!st){st=document.createElement('style');st.id='pgstyle';document.head.appendChild(st)}
   const sp=P.doc==='labels'?labSpec():null;
   st.textContent=sp?`@page{size:${sp.W}mm ${sp.H}mm;margin:0}`:LAND.has(P.doc)?'@page{size:A4 landscape;margin:8mm}':'@page{size:A4;margin:10mm}';
-  let html=DOCFN[P.doc]();if(html&&FEM())html=fem(html);
+  let html=renderDoc();if(html&&FEM())html=fem(html);
   $('sheets').innerHTML=html||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد بيانات كافية لهذا النموذج. أكمل البيانات اللازمة في التبويبات السابقة (الطلاب، اللجان، المعلمون، جدول الاختبارات).</div>`;
   paginate();fitNames();fitNw();fitCyn();fitNotes();fillSign();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames();fitCyn();fitNotes();fillSign()});
 }
@@ -1153,13 +1176,13 @@ const comList=c=>P.order==='mix'?mix(inCom(c.id)):inCom(c.id);
 const cnt=(g,c)=>S.students.filter(s=>s.gradeId===g&&s.committeeId===c).length;
 
 function dStatement(){
-  const cs=S.committees.filter(c=>inCom(c.id).length),gs=usedGrades();if(!cs.length)return '';
+  const cs=S.committees.filter(c=>(!P.com||c.id===P.com)&&inCom(c.id).length),gs=usedGrades();if(!cs.length)return '';
   const fs=cs.length>9?'9pt':cs.length>6?'10.5pt':'12pt';
   return `<section class="page">${head('بيان باللجان وأعداد الطلاب',esc(examLine()))}
   <table class="pt" style="font-size:${fs}"><tr><th>مقر اللجنة</th>${cs.map(c=>`<td>${esc(c.place)}</td>`).join('')}<th rowspan="2">المجموع</th></tr>
   <tr><th>اللجنة</th>${cs.map(c=>`<th>${esc(c.name.replace(/^اللجنة\s*/,''))}</th>`).join('')}</tr>
-  ${gs.map(g=>`<tr><th>${esc(g.name)}</th>${cs.map(c=>`<td>${cnt(g.id,c.id)||''}</td>`).join('')}<th>${inGrade(g.id).length}</th></tr>`).join('')}
-  <tr><th>المجموع</th>${cs.map(c=>`<th>${inCom(c.id).length}</th>`).join('')}<th>${S.students.length}</th></tr></table>
+  ${gs.map(g=>`<tr><th>${esc(g.name)}</th>${cs.map(c=>`<td>${cnt(g.id,c.id)||''}</td>`).join('')}<th>${cs.reduce((a,c)=>a+cnt(g.id,c.id),0)}</th></tr>`).join('')}
+  <tr><th>المجموع</th>${cs.map(c=>`<th>${inCom(c.id).length}</th>`).join('')}<th>${cs.reduce((a,c)=>a+inCom(c.id).length,0)}</th></tr></table>
   ${sign2()}</section>`;
 }
 function dDoor(){
@@ -1173,7 +1196,7 @@ function dDoor(){
 }
 function dLabels(){
   let list=[];pCom().forEach(c=>list.push(...comList(c)));
-  if(!P.com&&!list.length)list=[...S.students].sort(cmp);
+  if(!P.com&&!list.length)list=S.students.filter(s=>inView(gOf(s.gradeId))).sort(cmp);
   if(P.grade)list=list.filter(s=>s.gradeId===P.grade);
   if(!list.length)return '';
   const sp=labSpec(),per=sp.pos?sp.pos.length:sp.na*sp.nd,{w,h}=sp,pages=[];
@@ -1214,7 +1237,7 @@ function dDelivery(){
   }).join('');
 }
 function dSeats(){
-  return usedGrades().filter(g=>!P.grade||g.id===P.grade).map(g=>{const l=inGrade(g.id);
+  return usedGrades().filter(g=>!P.grade||g.id===P.grade).map(g=>{const l=inGrade(g.id).filter(s=>!P.com||s.committeeId===P.com);if(!l.length)return '';
     return `<section class="page">${head('كشف أرقام الجلوس — '+esc(g.name),esc(examLine()))}
     <table class="pt roll"><thead><tr><th style="width:8%">م</th><th>اسم الطالب</th><th style="width:14%">رقم الجلوس</th><th style="width:22%">اللجنة</th><th style="width:18%">المقر</th></tr></thead>
     <tbody>${l.map((s,i)=>{const c=cOf(s.committeeId);return `<tr><td>${i+1}</td><td class="r">${esc(s.name)}</td><td><b>${s.seat??''}</b></td><td>${esc(c?.name||'')}</td><td>${esc(c?.place||'')}</td></tr>`}).join('')}</tbody></table>${sign2().replace('margin-top:12mm','margin-top:7mm')}</section>`;
@@ -1320,7 +1343,7 @@ const _p2=n=>String(n).padStart(2,'0');
 const dv=s=>{const x=hParse(s);return x?`\u202D${x.y}/${_p2(x.m)}/${_p2(x.d)}\u202C`:esc(s||'')};
 const dayLbl=d=>d?`${d.day}${d.date?' '+dv(d.date)+'هـ':''}${d.period&&d.period!=='الأولى'?' (الفترة '+d.period+')':''}`:'';
 const comGrades=(did,c)=>usedGrades().filter(g=>cnt(g.id,c.id)&&hasEx(did,g.id));
-const activeComs=did=>S.committees.filter(c=>comGrades(did,c).length);
+const activeComs=did=>S.committees.filter(c=>(!PV||!P.com||c.id===P.com)&&comGrades(did,c).length);
 const headOf=k=>(S.staff[k].find(m=>m.role==='رئيساً')||{}).name||'';
 const stageGrades=st=>usedGrades().filter(g=>g.stage===st);
 const stages=()=>['p','m'].filter(st=>(!P.stage||P.stage===st)&&stageGrades(st).length);
@@ -1812,7 +1835,7 @@ function sample2(){
 Object.assign(DOCS,{decision:'قرار تشكيل لجنة التحصيل الدراسي ومهامها',subcoms:'قرارات اللجان الفرعية الأربع معاً',decAll:'قرارات جميع اللجان (الرئيسية والفرعية)',dec_control:'قرار ومهام لجنة التحكم والضبط',dec_watch:'قرار ومهام لجنة الإشراف والملاحظة',dec_correct:'قرار ومهام لجنة التصحيح والمراجعة والتدقيق',dec_record:'قرار ومهام لجنة الرصد وإخراج النتائج',instr:'تعميم تعليمات سير الاختبارات',schedule:'جدول الاختبارات',
   graders:'بيان المصحح والمراجع',procAll:'توزيع الملاحظين (كل الأيام)',openclose:'محضر غلق وفتح مظروف الأسئلة',daily:'كشف الملاحظة اليومي',
   receive:'استلام لجنة التحكم والضبط من اللجان',absent:'كشف الغياب اليومي',minutes:'محاضر الحالات',cycle:'كشف دورة أوراق الإجابة (مصحح ← مراجع ← راصد)',covers:'أغلفة الملفات'});
-const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qsped','qall','qteach','qrec','qrec2','qrec3','qrec4','envl']],['قبل الاختبارات',['instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
+const DOCG=[['قرارات اللجان ومهامها',['decision','dec_control','dec_watch','dec_correct','dec_record','subcoms','decAll']],['تكليف وضع الأسئلة',['qassign','qalt','qsped','qall','qteach','qrec','qrec2','qrec3','qrec4','envl']],['قبل الاختبارات',['pledge','instr','schedule','statement','door','labels','roll','seats','graders','procAll']],
   ['أيام الاختبار',['openclose','daily','delivery','receive','absent','minutes']],['بعد الاختبار',['cycle','covers']]];
 const docOptions=()=>DOCG.map(([n,ks])=>`<optgroup label="${n}">${ks.map(k=>`<option value="${k}" ${P.doc===k?'selected':''}>${DOCS[k]}</option>`).join('')}</optgroup>`).join('');
 ['schedule','graders','procAll','receive','cycle','openclose','covers','qrec','qrec2','qrec3','qrec4','envl'].forEach(k=>LAND.add(k));
@@ -1821,10 +1844,10 @@ Object.assign(P,{kind:'',subj:'',tch:'',day:'',stage:'',mtype:'m1',student:''});
 const MT={m1:'تعهد طالب (تأخر 15 دقيقة فأقل)',m2:'محضر تأخر طالب (أكثر من 15 دقيقة)',m3:'محضر غياب طالب عن الاختبار',m4:'محضر مخالفة الأنظمة والتعليمات',m5:'محضر غش',m6:'دليل التعامل مع حالات الغش'};
 function extraOpts(){
   const has=(a)=>a.includes(P.doc),off=on=>on?'':'data-off';let h='';
-    h+=`<label class="f" ${off(has(['daily','delivery','receive','cycle','openclose','minutes','absent']))}>اليوم<select onchange="P.day=this.value;rSheets()">${P.doc==='delivery'||P.doc==='minutes'||P.doc==='openclose'?`<option value="">بدون تحديد يوم (نموذج فارغ)</option><option value="all" ${P.day==='all'?'selected':''}>كل الأيام</option>`:'<option value="">كل الأيام</option>'}${S.days.map(d=>`<option value="${d.id}" ${P.day===d.id?'selected':''}>${esc(dayLbl(d))}</option>`).join('')}</select></label>`;
-    h+=`<label class="f" ${off(has(['cycle','covers','absent','receive']))}>المرحلة<select onchange="P.stage=this.value;if(P.stage&&P.grade&&(gOf(P.grade)||{}).stage!==P.stage)P.grade='';rPrint()"><option value="">الكل</option>${['p','m'].map(k=>`<option value="${k}" ${P.stage===k?'selected':''}>${STN[k]}</option>`).join('')}</select></label>`;
+    h+=`<label class="f" ${off(hasF('day'))}>اليوم<select onchange="P.day=this.value;rSheets()">${P.doc==='delivery'||P.doc==='minutes'||P.doc==='openclose'?`<option value="">بدون تحديد يوم (نموذج فارغ)</option><option value="all" ${P.day==='all'?'selected':''}>كل الأيام</option>`:'<option value="">كل الأيام</option>'}${S.days.map(d=>`<option value="${d.id}" ${P.day===d.id?'selected':''}>${esc(dayLbl(d))}</option>`).join('')}</select></label>`;
+    h+=`<label class="f" ${off(hasF('stage'))}>المرحلة<select onchange="P.stage=this.value;if(P.stage&&P.grade&&(gOf(P.grade)||{}).stage!==P.stage)P.grade='';rPrint()"><option value="">الكل</option>${['p','m'].map(k=>`<option value="${k}" ${P.stage===k?'selected':''}>${STN[k]}</option>`).join('')}</select></label>`;
   {const mOff=off(P.doc==='minutes');
-    const list=S.students.filter(s=>!P.grade||s.gradeId===P.grade).sort(cmp);
+    const list=S.students.filter(s=>(!P.grade||s.gradeId===P.grade)&&(!P.stage||!hasF('stage')||(gOf(s.gradeId)||{}).stage===P.stage)).sort(cmp);
     h+=`<label class="f" ${mOff}>نوع المحضر<select onchange="P.mtype=this.value;rSheets()">${Object.entries(MT).map(([k,v])=>`<option value="${k}" ${P.mtype===k?'selected':''}>${v}</option>`).join('')}</select></label>
      <label class="f" ${mOff}>الطالب<select onchange="P.student=this.value;rSheets()"><option value="">بدون (نموذج فارغ / كل الغائبين في محضر الغياب)</option>${list.map(s=>`<option value="${s.id}" ${P.student===s.id?'selected':''}>${s.seat??''} — ${esc(s.name)}</option>`).join('')}</select></label>`;
   }
@@ -1931,15 +1954,15 @@ function qaOpts(){
     return `<label class="f">المعلم<select onchange="P.tch=this.value;rSheets()"><option value="">كل المعلمين</option>${all.map(x=>`<option ${P.tch===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`}
   // كل مواد الجدول للصف المختار، ولو لم يُحدَّد لها معلم
   // في تكليف التربية الخاصة: صفوف طلابها فقط، وموادها المجدولة، ومعلمو تلك المواد
-  const sp=P.doc==='qsped',base=docGrades();if(P.grade&&!base.some(g=>g.id===P.grade))P.grade='';
+  const pl=P.doc==='pledge',sp=P.doc==='qsped'||pl,base=docGrades();if(pl)P.grade='';if(P.grade&&!base.some(g=>g.id===P.grade))P.grade='';
   const gs=base.filter(g=>!P.grade||g.id===P.grade),ex_=gs.flatMap(g=>S.days.map(d=>(S.exams[d.id]||{})[g.id]).filter(e=>e&&e.subj&&ofDoc(e,P.doc))),az=(a,b)=>a.localeCompare(b,'ar');
   const subs=[...new Set(ex_.map(e=>e.subj))].sort(az);if(!subs.includes(P.subj))P.subj='';
-  const ts=(sp?[...new Set(ex_.filter(e=>!P.subj||e.subj===P.subj).flatMap(e=>(e.tch||[]).filter(Boolean)))]:Object.keys(qaList(P.doc))).sort(az);if(!ts.includes(P.tch))P.tch='';
+  const ts=(pl?pledgeNames():sp?[...new Set(ex_.filter(e=>!P.subj||e.subj===P.subj).flatMap(e=>(e.tch||[]).filter(Boolean)))]:Object.keys(qaList(P.doc))).sort(az);if(!ts.includes(P.tch))P.tch='';
   const sel=(k,l,all,list)=>`<label class="f">${l}<select onchange="P.${k}=this.value;${sp?'rPrint()':'rSheets()'}"><option value="">${all}</option>${list.map(x=>`<option ${P[k]===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
   const kinds=P.doc==='qrec2'?`<label class="f">الكشف<select onchange="P.kind=this.value;rSheets()"><option value="">كل الكشوف</option>${RK.map(([k,t])=>`<option value="${k}" ${P.kind===k?'selected':''}>${t}</option>`).join('')}</select></label>`:'';
   return kinds+sel('subj','المادة','كل المواد',subs)+(P.doc==='envl'?'':sel('tch','المعلم','كل المعلمين',ts));
 }
-const QA_DOCS=['qassign','qalt','qall','qteach','qrec','qrec2','qrec3','qrec4','envl','qsped'];
+const QA_DOCS=['qassign','qalt','qall','qteach','qrec','qrec2','qrec3','qrec4','envl','qsped','pledge'];
 const qaPeriod=()=>({'الأول':'الأولى','الثاني':'الثانية','الثالث':'الثالثة'}[S.school.term]||S.school.term);
 const qaHead=per=>`<div class="qhd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>${esc(S.school.region)}<br>${esc(S.school.name)}</div><div class="qlg"><img src="${LOGO}" alt="وزارة التعليم"></div><div class="ql">العام الدراسي: ${esc(S.school.year)}هـ<br>الفترة الدراسية ${esc(per)}<br>الدور: الأول</div></div><div class="qln"></div>`;
 // بيان تسليم واستلام الأسئلة: صفحات أفقية بترويسة، ومواد المعلم تكمل في الصفحة التالية عند الحاجة
@@ -2013,6 +2036,29 @@ function dQRec4(){
    <table class="pt qrtb"><thead><tr><th style="width:4%">م</th><th style="width:21%">اسم المعلم</th><th style="width:13%">المادة</th><th style="width:12%">الصف</th><th style="width:12%">توقيع المعلم</th><th style="width:17%">المستلم</th><th style="width:11%">التاريخ</th><th style="width:10%">توقيع المستلم</th></tr></thead>${pg.map(g=>`<tbody><tr><th colspan="8" class="qr4g">${g.title}</th></tr>${g.rows.map(r=>`<tr><td>${++no}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.subj)}</td><td>${esc(r.grade)}</td><td></td><td></td><td class="dt">${qd}</td><td></td></tr>`).join('')}</tbody>`).join('')}</table>
    <div class="qr3d"><b>إقرار:</b> أقر بأنني سلّمت ما ذكر أمام اسمي في ظروف مغلقة مكتملة البيانات، وألتزم بالمحافظة على سرية الأسئلة.</div>
    <div class="qr2s">${sign('وكيل الشؤون التعليمية',S.school.deputy)}${sign('مدير المدرسة',S.school.principal)}</div>${pages.length>1?`<div class="qrn">صفحة ${pi+1} من ${pages.length}</div>`:''}</section>`).join('');
+}
+
+// تعهد إنهاء المنهج: ورقة لكل معلم بمواده وصفوفه (من «معلم المادة» في جدول الاختبارات)،
+// ومن ليس له مواد في الجدول تُترك له خمسة أسطر فارغة للكتابة اليدوية
+function pledgeNames(){
+  const m=qaList(),own=S.teachers.filter(t=>String(t.name||'').trim()&&(t.job||'معلم')==='معلم').map(t=>t.name);
+  return [...new Set([...Object.keys(m),...(P.subj||P.stage?[]:own)])].sort((a,b)=>a.localeCompare(b,'ar'));
+}
+function dPledge(){
+  const m=qaList(),names=pledgeNames().filter(n=>!P.tch||n===P.tch);
+  const list=names.map(name=>({name,rows:(m[name]||[]).filter(r=>!P.subj||r.subj===P.subj).sort((a,b)=>S.grades.findIndex(g=>g.id===a.gid)-S.grades.findIndex(g=>g.id===b.gid))})).filter(x=>x.rows.length||!(P.subj||P.stage));
+  if(!list.length){if(P.tch||P.subj||P.stage)return `<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد مواد لهذا الاختيار.</div>`;list.push({name:'',rows:[]})}
+  const CB='<i class="cb"></i>',dots='.'.repeat(60);
+  return list.map(({name,rows})=>{const rs=rows.length?[...rows,...Array(Math.max(0,3-rows.length)).fill(null)]:Array(5).fill(null);
+    return `<section class="page pldg${rs.length>6?' plm':''}">${head(esc(examLine()))}
+   <table class="pt plh"><tr><th style="width:16%">اسم النموذج</th><td><b>إقرار معلم المادة بإنهاء المقررات الدراسية في وقتها المحدد</b></td><th style="width:16%">رقم النموذج</th><th style="width:10%">17</th></tr></table>
+   <table class="pt plt"><thead><tr><th style="width:14%">م</th><th>المادة</th><th style="width:30%">الصف</th></tr></thead><tbody>${rs.map((r,i)=>`<tr><td>${r||!rows.length?i+1:''}</td><td>${r?`<b>${esc(r.subj)}</b>`:''}</td><td>${r?esc(r.grade):''}</td></tr>`).join('')}</tbody></table>
+   <div class="plb"><p>أقر أنا المعلم / <b>${name?esc(name):dots}</b> بأنني:</p>
+     <p>${CB} انتهيت من تدريس كامل المقررات الدراسية في الوقت المحدد.</p>
+     <p>${CB} لم أنتهِ من تدريس كامل المقرر الدراسي لمادة ${'.'.repeat(40)} للأسباب التالية:</p>
+     ${'<div class="pll"></div>'.repeat(4)}</div>
+   <table class="pt pls"><tr><th>معلم المادة:</th><td style="width:30%">${esc(name)}</td><th>التوقيع:</th><td style="width:18%"></td><th>التاريخ:</th><td style="white-space:nowrap">&emsp;&emsp;/&emsp;&emsp;/ ${esc(S.school.year)}هـ</td></tr></table>
+   <ul class="pln"><li>يُسلَّم الإقرار لوكيل المدرسة.</li><li>يُحفظ بملف أعمال الاختبارات.</li></ul></section>`}).join('');
 }
 
 // ملصق ظرف الأسئلة: ورقة A4 أفقية بنصفين، كل نصف لمادة صف من جدول الاختبارات
@@ -2103,17 +2149,18 @@ function dQAssign(alt){
   return out||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا يوجد تكليف لهذا الاختيار. ${doc==='qalt'?'أشِّر على «مركزي» للمادة وحدِّد «معلم المادة» لها':'حدِّد «معلم المادة» لها'} في تبويب «جدول الاختبارات».</div>`;
 }
 function dSchedule(){
-  const gs=usedGrades();if(!S.days.length||!gs.length)return '';
+  const gs=usedGrades();const days=pDays(),p2=i=>i>0&&i<days.length&&days[i].period==='الثانية';
+  if(!days.length||!gs.length)return '';
   return `<section class="page land sched"><div class="sfit">${head('جدول الاختبارات',esc(examLine()))}
   <table class="pt fit nwfit" style="font-size:12pt"><thead><tr><th>اليوم والتاريخ</th><th>الفترة</th>${gs.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
-  ${S.days.map((d,i)=>`<tr>${isP2(i)?'':`<th rowspan="${isP2(i+1)&&i+1<S.days.length?2:1}" style="line-height:1.35"><span style="font-size:1.15em">${esc(d.day)}</span>${d.date?`<br><span style="font-weight:400">${dv(d.date)}هـ</span><br><span style="font-weight:400;font-size:.85em">${gregOf(d.date)}</span>`:''}</th>`}<td>${esc(d.period)}</td>${gs.map(g=>{const e=ex(d.id,g.id);return `<td${e&&e.subj&&e.central?' class="cen"':''}>${e&&e.subj?`<b>${esc(e.subj)}</b><br><small>${esc(e.dur)}<br>${exTime(d,g,true)}</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table>${schedBox()}${sign2().replace('margin-top:12mm','margin-top:3mm')}</div></section>`;
+  ${days.map((d,i)=>`<tr>${p2(i)?'':`<th rowspan="${p2(i+1)?2:1}" style="line-height:1.35"><span style="font-size:1.15em">${esc(d.day)}</span>${d.date?`<br><span style="font-weight:400">${dv(d.date)}هـ</span><br><span style="font-weight:400;font-size:.85em">${gregOf(d.date)}</span>`:''}</th>`}<td>${esc(d.period)}</td>${gs.map(g=>{const e=ex(d.id,g.id);return `<td${e&&e.subj&&e.central?' class="cen"':''}>${e&&e.subj?`<b>${esc(e.subj)}</b><br><small>${esc(e.dur)}<br>${exTime(d,g,true)}</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table>${schedBox()}${sign2().replace('margin-top:12mm','margin-top:3mm')}</div></section>`;
 }
 function dGraders(){
-  const gs=usedGrades();if(!S.days.length||!gs.length)return '';
+  const gs=usedGrades();const days=pDays();if(!days.length||!gs.length)return '';
   // خانة كل مادة: الاسم في الأعلى وتحته مساحة توقيع مستقلة
   const cell=(d,g,k)=>{const e=ex(d.id,g.id);if(!(e&&e.subj))return '<td class="gx"></td>';
     return `<td class="gc"><div class="gn">${esc(((S.grading[d.id]||{})[g.id]||{})[k])||'&nbsp;'}</div><div class="gs"><span>التوقيع</span></div></td>`};
-  const PER=3,pages=[];for(let i=0;i<S.days.length;i+=PER)pages.push(S.days.slice(i,i+PER));
+  const PER=3,pages=[];for(let i=0;i<days.length;i+=PER)pages.push(days.slice(i,i+PER));
   return pages.map((ds,pi)=>`<section class="page land">${head('بيان بالمصحح والمراجع لمواد الاختبارات',esc(examLine())+(pages.length>1?` — الصفحة ${pi+1} من ${pages.length}`:''))}
   <table class="pt grd" style="font-size:9.5pt"><thead><tr><th style="width:8%">اليوم والتاريخ</th><th style="width:6%"></th>${gs.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead>
   ${ds.map(d=>`<tbody style="break-inside:avoid"><tr><th rowspan="3">${esc(d.day)}<br><span style="font-weight:400">${dv(d.date)}${d.date?'هـ':''}</span>${d.period==='الثانية'?'<br><span style="font-weight:400">الفترة الثانية</span>':''}</th><th>المادة</th>${gs.map(g=>{const e=ex(d.id,g.id);return `<th>${e&&e.subj?esc(e.subj)+(e.central?' (مركزي)':''):''}</th>`}).join('')}</tr>
@@ -2121,12 +2168,12 @@ function dGraders(){
    <tr><th>المراجع</th>${gs.map(g=>cell(d,g,'r')).join('')}</tr></tbody>`).join('')}</table>${pi===pages.length-1?sign2().replace('margin-top:12mm','margin-top:5mm'):''}</section>`).join('');
 }
 function dProcAll(){
-  const el=S.teachers.filter(t=>t.obs);if(!el.length||!S.days.length)return '';
+  const el=S.teachers.filter(t=>t.obs);const days=pDays();if(!el.length||!days.length)return '';
   const L=loads();
   const cell=(d,t)=>{const pr=S.proc[d.id]||{},c=S.committees.find(x=>(pr[x.id]||[]).includes(t.id));return c?esc(c.name.replace(/^اللجنة\s*/,'')):(S.reserve[d.id]||[]).includes(t.id)?'احتياط':''};
   return `<section class="page land">${head('توزيع الملاحظين على لجان الاختبار',esc(examLine()))}
-  <table class="pt" style="font-size:10pt"><thead><tr><th style="width:4%">م</th><th>المعلم</th>${S.days.map(d=>`<th>${esc(d.day)}<br>${dv(d.date)}${d.period!=='الأولى'?'<br>ف '+esc(d.period):''}</th>`).join('')}<th style="width:6%">المجموع</th><th style="width:10%">التوقيع بالعلم</th></tr></thead><tbody>
-  ${el.map((t,i)=>`<tr><td>${i+1}</td><td class="r">${esc(t.name)}</td>${S.days.map(d=>`<td>${cell(d,t)}</td>`).join('')}<td><b>${L[t.id].p+L[t.id].r}</b></td><td></td></tr>`).join('')}</tbody></table>${sign2()}</section>`;
+  <table class="pt" style="font-size:10pt"><thead><tr><th style="width:4%">م</th><th>المعلم</th>${days.map(d=>`<th>${esc(d.day)}<br>${dv(d.date)}${d.period!=='الأولى'?'<br>ف '+esc(d.period):''}</th>`).join('')}<th style="width:6%">المجموع</th><th style="width:10%">التوقيع بالعلم</th></tr></thead><tbody>
+  ${el.map((t,i)=>`<tr><td>${i+1}</td><td class="r">${esc(t.name)}</td>${days.map(d=>`<td>${cell(d,t)}</td>`).join('')}<td><b>${L[t.id].p+L[t.id].r}</b></td><td></td></tr>`).join('')}</tbody></table>${sign2()}</section>`;
 }
 function dDaily(){
   return pDays().map(d=>{
@@ -2306,7 +2353,7 @@ function dCovers(){
   cv('كشوف الغياب اليومي ومحاضر الحالات','');
   return out.join('');
 }
-Object.assign(DOCFN,{decision:dDecision,subcoms:dSubcoms,decAll:()=>dDecision()+dSubcoms(),dec_control:()=>subPage('control'),dec_watch:()=>subPage('watch'),dec_correct:()=>subPage('correct'),dec_record:()=>subPage('record'),instr:dInstr,schedule:dSchedule,qassign:dQAssign,qalt:()=>dQAssign(true),qall:()=>dQAssign()+dQAssign(true)+dQSped(),qteach:()=>dQTeach(),qrec2:()=>dQRec2(),qrec3:()=>dQRec3(),qrec4:()=>dQRec4(),qrec:dQRec,envl:dEnvl,qsped:dQSped,graders:dGraders,procAll:dProcAll,daily:dDaily,receive:()=>dReceive(P.stage),absent:dAbsent,cycle:dCycle,openclose:dOpenClose,minutes:dMinutes,covers:dCovers});
+Object.assign(DOCFN,{decision:dDecision,subcoms:dSubcoms,decAll:()=>dDecision()+dSubcoms(),dec_control:()=>subPage('control'),dec_watch:()=>subPage('watch'),dec_correct:()=>subPage('correct'),dec_record:()=>subPage('record'),instr:dInstr,schedule:dSchedule,qassign:dQAssign,qalt:()=>dQAssign(true),qall:()=>dQAssign()+dQAssign(true)+dQSped(),qteach:()=>dQTeach(),qrec2:()=>dQRec2(),qrec3:()=>dQRec3(),qrec4:()=>dQRec4(),pledge:()=>dPledge(),qrec:dQRec,envl:dEnvl,qsped:dQSped,graders:dGraders,procAll:dProcAll,daily:dDaily,receive:()=>dReceive(P.stage),absent:dAbsent,cycle:dCycle,openclose:dOpenClose,minutes:dMinutes,covers:dCovers});
 
 /* ================= تسجيل التبويبات ================= */
 TABS.splice(3,1,['schedule','٤. جدول الاختبارات'],['teachers','٥. المعلمون واللجان'],['assign','٦. الملاحظة والتصحيح'],['follow','٧. الغياب والمتابعة'],['print','٨. الطباعة']);
@@ -2316,7 +2363,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.79';
+const APP_VERSION='1.0.80';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
