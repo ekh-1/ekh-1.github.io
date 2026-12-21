@@ -193,8 +193,11 @@ div.tasks{padding:0}.tasks .sub{padding-inline-start:10px}
 .bx{border:1.5px solid #000;padding:4mm;margin-bottom:5mm;line-height:2}
 .bx h3{text-align:center;margin:3mm 0;font-size:15pt}
 .lines div{border-bottom:1px dotted #000;height:9mm}
-.cy{font-size:8pt;line-height:1.9;text-align:right;white-space:nowrap}
-.page.cyc4 .cy{line-height:1.6}.page.cyc5 .cy{font-size:7.5pt;line-height:1.3}.page.cyc6 .cy{font-size:6.8pt;line-height:1.12}.page.cyc6 .pt{font-size:8pt!important;line-height:1.25}.page.cyc6 .pt td,.page.cyc6 .pt th{padding-top:0;padding-bottom:0}.page.cyc6 .hd{font-size:8.5pt;line-height:1.5}
+.cy{font-size:8pt;line-height:2.7;text-align:right;white-space:nowrap}
+.page.cyc4 .cy{line-height:2.35}
+.cyq{display:inline-block;width:11mm}
+.page[class*="cyc"] .pt td,.page[class*="cyc"] .pt th{padding-left:2px;padding-right:2px}
+b.cyn{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden}.page.cyc5 .cy{font-size:7.5pt;line-height:1.95}.page.cyc6 .cy{font-size:6.8pt;line-height:2}.page.cyc6 .pt{font-size:8pt!important;line-height:1.25}.page.cyc6 .pt td,.page.cyc6 .pt th{padding-top:0;padding-bottom:0}.page.cyc6 .hd{font-size:8.5pt;line-height:1.5}
 .page.cyc5 .pt td,.page.cyc6 .pt td{padding-top:1px;padding-bottom:1px}.page.cyc5 .pt thead th,.page.cyc6 .pt thead th{font-size:8pt;line-height:1.3}.page.cyc6 .hd .hg img{height:15mm}.page.cyc6 .ht{margin:3px 0 5px}
 .page.cover{display:flex;flex-direction:column;text-align:center}
 .cover .cf{flex:1;position:relative;display:flex;flex-direction:column;border:2.2pt solid #0b5247;outline:.8pt solid #b08d2e;outline-offset:-3.2mm;padding:8mm 11mm 7mm}
@@ -1023,13 +1026,16 @@ function delC(){const n=S.label.custom.name;if(!confirm('حذف المقاس ا�
 // جداول لا يُكسر فيها أي نص: يُصغَّر الخط تدريجياً حتى يحتوي عرض الصفحة كل الأعمدة
 function fitNw(){document.querySelectorAll('#sheets table.nwfit').forEach(t=>{let fs=12;t.style.width='100%';
   while(fs>6&&t.scrollWidth>t.parentElement.clientWidth+1){fs-=.5;t.style.fontSize=fs+'pt'}})}
+// اسم المعلم في كشف دورة الأوراق: يُصغَّر خطه حتى يبقى في سطر واحد دون توسيع العمود
+function fitCyn(){document.querySelectorAll('#sheets b.cyn').forEach(b=>{b.style.fontSize='';let fs=parseFloat(getComputedStyle(b).fontSize);
+  while(fs>6&&b.scrollWidth>b.clientWidth){fs-=.25;b.style.fontSize=fs+'px'}})}
 function rSheets(){
   let st=$('pgstyle');if(!st){st=document.createElement('style');st.id='pgstyle';document.head.appendChild(st)}
   const sp=P.doc==='labels'?labSpec():null;
   st.textContent=sp?`@page{size:${sp.W}mm ${sp.H}mm;margin:0}`:LAND.has(P.doc)?'@page{size:A4 landscape;margin:8mm}':'@page{size:A4;margin:10mm}';
   let html=DOCFN[P.doc]();if(html&&FEM())html=fem(html);
   $('sheets').innerHTML=html||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد بيانات كافية لهذا النموذج. أكمل البيانات اللازمة في التبويبات السابقة (الطلاب، اللجان، المعلمون، جدول الاختبارات).</div>`;
-  paginate();fitNames();fitNw();fitNotes();fillSign();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames();fitNotes();fillSign()});
+  paginate();fitNames();fitNw();fitCyn();fitNotes();fillSign();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames();fitCyn();fitNotes();fillSign()});
 }
 // عمود الاسم ينتهي بعد أطول اسم موجود بمسافة حرفين فقط، والفائض يوزَّع على بقية الأعمدة بنسبة عرضها
 // تقسيم القرار الطويل إلى صفحات: كل صفحة تبدأ بنفس الكليشة والعنوان وتنتهي بـ«الصفحة كذا من كذا»
@@ -2168,7 +2174,7 @@ function name3(n){
   return o.join(' ');
 }
 function dCycle(){
-  const cellT=(lbl='المستلم')=>`<div class="cy">عدد أوراق الإجابة (&nbsp;&nbsp;&nbsp;&nbsp;)<br>${lbl}: ..................<br>التوقيع: ..................<br>التاريخ: &nbsp; / &nbsp; / ${esc(S.school.year)}هـ</div>`;
+  const cellT=(lbl='المستلم')=>`<div class="cy">عدد أوراق الإجابة (<span class="cyq"></span>)<br>${lbl}: ..................<br>التوقيع: ..................<br>التاريخ: &nbsp; / &nbsp; / ${esc(S.school.year)}هـ</div>`;
   return stages().map(st=>{
     const gs=stageGrades(st);
     // كل يوم اختبار يبدأ في صفحة أفقية جديدة
@@ -2176,7 +2182,7 @@ function dCycle(){
       for(let i=0;i<all.length;i+=6)parts.push(all.slice(i,i+6));
       return parts.map(g2=>{const body=g2.map((g,i)=>{const r=(S.grading[d.id]||{})[g.id]||{};
         return `<tr>${i?'':`<th rowspan="${g2.length}">${esc(d.day)}<br>${dv(d.date)}${d.date?'هـ':''}</th>`}<td><b>${esc(ex(d.id,g.id).subj)}</b></td><td>${esc(g.name)}<br><b>${inGrade(g.id).length}</b></td>
-        <td><b>${esc(name3(r.c))}</b>${cellT()}</td><td>${cellT()}</td><td><b>${esc(name3(r.r))}</b>${cellT()}</td><td>${cellT()}</td><td>${cellT('الراصد')}</td><td><div class="cy">الاسم: ..................<br>التوقيع: ..................<br>التاريخ: &nbsp; / &nbsp; / ${esc(S.school.year)}هـ</div></td><td>${cellT()}</td></tr>`}).join('');
+        <td><b class="cyn">${esc(name3(r.c))}</b>${cellT()}</td><td>${cellT()}</td><td><b class="cyn">${esc(name3(r.r))}</b>${cellT()}</td><td>${cellT()}</td><td>${cellT('الراصد')}</td><td><div class="cy">الاسم: ..................<br>التوقيع: ..................<br>التاريخ: &nbsp; / &nbsp; / ${esc(S.school.year)}هـ</div></td><td>${cellT()}</td></tr>`}).join('');
     return `<section class="page land cyc${g2.length}">${head('استلام وتسليم أوراق الإجابة بين لجان التصحيح والمراجعة والرصد والمطابقة',esc(examLine())+' — '+STN[st])}
     <table class="pt" style="font-size:9pt"><thead><tr><th>يوم وتاريخ المادة</th><th>المادة</th><th>الصف وعدد طلابه</th><th>المصحح وتوقيع الاستلام</th><th>الاستلام من المصحح</th><th>المراجع وتوقيع الاستلام</th><th>الاستلام من المراجع</th><th>رصد معلم المادة والتوقيع على صحة كشف الرصد المطبوع من نور</th><th>تمت المطابقة للكشف المطبوع من نور مع ورق الإجابة والرصد صحيح</th><th>المستلم بعد الرصد للأوراق ولكشف الرصد المعتمد من نور</th></tr></thead><tbody>${body}</tbody></table></section>`;
       }).join('');
@@ -2287,7 +2293,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.72';
+const APP_VERSION='1.0.73';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
