@@ -1076,11 +1076,12 @@ function renderDoc(){
 // ملصقات: يُصغَّر الخط تلقائياً حتى لا يُقصّ أي جزء من النص (عرضاً أو ارتفاعاً) في أي مقاس ورق
 function fitLabels(){
   document.querySelectorAll('#sheets .lab').forEach(l=>{
-    const els=[...l.querySelectorAll('.nm,.s,.ft')];els.forEach(e=>{e.dataset.fs0=e.dataset.fs0??e.style.fontSize;e.style.fontSize=e.dataset.fs0});
+    const els=[...l.querySelectorAll('.nm,.s,.ft,.no')];els.forEach(e=>{e.dataset.fs0=e.dataset.fs0??e.style.fontSize;e.style.fontSize=e.dataset.fs0});
     const shrink=(e,bad)=>{let fs=parseFloat(getComputedStyle(e).fontSize);while(bad()&&fs>4){fs-=.4;e.style.fontSize=fs+'px'}};
     // السطور الثابتة (السجل المدني والذيل) تُصغَّر بحسب عرضها هي، ثم الاسم بحسب ما يزيد في الملصق كله
-    els.filter(e=>!e.classList.contains('nm')).forEach(e=>shrink(e,()=>e.scrollWidth>e.clientWidth+1));
+    els.filter(e=>!e.classList.contains('nm')&&!e.classList.contains('no')).forEach(e=>shrink(e,()=>e.scrollWidth>e.clientWidth+1));
     els.filter(e=>e.classList.contains('nm')).forEach(e=>shrink(e,()=>l.scrollHeight>l.clientHeight+1||l.scrollWidth>l.clientWidth+1||e.scrollWidth>e.clientWidth+1));
+    els.filter(e=>e.classList.contains('no')).forEach(e=>shrink(e,()=>l.scrollHeight>l.clientHeight+1||l.scrollWidth>l.clientWidth+1));
   })
 }
 function rSheets(){
@@ -1216,9 +1217,10 @@ function dLabels(){
   const cell=(s,k)=>{
     const row=Math.floor(k/sp.na),col=k%sp.na;
     const [lx,ty]=sp.pos?sp.pos[k]:[sp.x+(sp.na-1-col)*sp.px,sp.y+row*sp.py];
-    // الطابعات لا تطبع قرب حافة الورقة (نحو 5 مم): الملصق الملاصق للحافة يُزاد له هامش أمان من تلك الجهة حتى لا يُقصّ النصّ
-    const SAFE=6,ex=(sp.W>200&&!sp.el&&!tiny)?{l:lx<SAFE?SAFE-lx:0,r:(sp.W-(lx+w))<SAFE?SAFE-(sp.W-(lx+w)):0}:{l:0,r:0};
-    const padC=ex.l||ex.r?pad.split(" "):null,padS=padC?`${padC[0]} ${(parseFloat(padC[1])+ex.r).toFixed(2)}mm ${padC[0]} ${(parseFloat(padC[1])+ex.l).toFixed(2)}mm`:pad;
+    // الطابعات لا تطبع قرب حافة الورقة: يبقى النص بعيداً عنها 8 مم على الأقل من كل جهة يلامس فيها الملصق الحافة
+    const SAFE=9,[pv,ph]=pad.split(' ').map(parseFloat),big=sp.W>=200&&!sp.el,tall=h>=30;
+    const need=d=>Math.max(0,SAFE-d),pT=big&&tall?Math.max(pv,need(ty)):pv,pB=big&&tall?Math.max(pv,need(sp.H-ty-h)):pv,pL=big?Math.max(ph,need(lx)):ph,pR=big?Math.max(ph,need(sp.W-lx-w)):ph;
+    const padS=`${pT.toFixed(2)}mm ${pR.toFixed(2)}mm ${pB.toFixed(2)}mm ${pL.toFixed(2)}mm`;
     const pos=`left:${lx.toFixed(2)}mm;top:${ty.toFixed(2)}mm;width:${w}mm;height:${h}mm;padding:${padS}`;
     const nm=`<div class="nm" style="font-size:${mf.toFixed(2)}mm">${esc(s.name)}</div>`,no=`<div class="no" style="font-size:${nf.toFixed(2)}mm">${s.seat??'—'}${tiny||sp.el?'':`<small style="font-size:${Math.max(2.2,nf*.2).toFixed(2)}mm">رقم الجلوس</small>`}</div>`;
     if(tiny)return `<div class="lab row" style="${pos}">${no}${nm}</div>`;
@@ -2377,7 +2379,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.85';
+const APP_VERSION='1.0.86';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
