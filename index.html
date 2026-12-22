@@ -1072,13 +1072,23 @@ function renderDoc(){
   const keep={...P};['com','grade','stage','day'].forEach(k=>{if(!hasF(k))P[k]=''});if(!hasF('order'))P.order='grade';
   PV=true;try{return DOCFN[P.doc]()}finally{PV=false;Object.assign(P,keep)}
 }
+// ملصقات: يُصغَّر الخط تلقائياً حتى لا يُقصّ أي جزء من النص (عرضاً أو ارتفاعاً) في أي مقاس ورق
+function fitLabels(){
+  document.querySelectorAll('#sheets .lab').forEach(l=>{
+    const els=[...l.querySelectorAll('.nm,.s,.ft')];els.forEach(e=>{e.dataset.fs0=e.dataset.fs0??e.style.fontSize;e.style.fontSize=e.dataset.fs0});
+    const shrink=(e,bad)=>{let fs=parseFloat(getComputedStyle(e).fontSize);while(bad()&&fs>4){fs-=.4;e.style.fontSize=fs+'px'}};
+    // السطور الثابتة (السجل المدني والذيل) تُصغَّر بحسب عرضها هي، ثم الاسم بحسب ما يزيد في الملصق كله
+    els.filter(e=>!e.classList.contains('nm')).forEach(e=>shrink(e,()=>e.scrollWidth>e.clientWidth+1));
+    els.filter(e=>e.classList.contains('nm')).forEach(e=>shrink(e,()=>l.scrollHeight>l.clientHeight+1||l.scrollWidth>l.clientWidth+1||e.scrollWidth>e.clientWidth+1));
+  })
+}
 function rSheets(){
   let st=$('pgstyle');if(!st){st=document.createElement('style');st.id='pgstyle';document.head.appendChild(st)}
   const sp=P.doc==='labels'?labSpec():null;
   st.textContent=sp?`@page{size:${sp.W}mm ${sp.H}mm;margin:0}`:LAND.has(P.doc)?'@page{size:A4 landscape;margin:8mm}':'@page{size:A4;margin:10mm}';
   let html=renderDoc();if(html&&FEM())html=fem(html);
   $('sheets').innerHTML=html||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا توجد بيانات كافية لهذا النموذج. أكمل البيانات اللازمة في التبويبات السابقة (الطلاب، اللجان، المعلمون، جدول الاختبارات).</div>`;
-  paginate();fitNames();fitNw();fitCyn();fitNotes();fillSign();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames();fitCyn();fitNotes();fillSign()});
+  paginate();fitNames();fitNw();fitCyn();fitNotes();if(P.doc==='labels')fitLabels();fillSign();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if($('sheets')&&!$('sheets').querySelector('.pgn'))paginate();fitNames();fitCyn();fitNotes();fillSign();if(P.doc==='labels')fitLabels()});
 }
 // عمود الاسم ينتهي بعد أطول اسم موجود بمسافة حرفين فقط، والفائض يوزَّع على بقية الأعمدة بنسبة عرضها
 // تقسيم القرار الطويل إلى صفحات: كل صفحة تبدأ بنفس الكليشة والعنوان وتنتهي بـ«الصفحة كذا من كذا»
@@ -1205,7 +1215,10 @@ function dLabels(){
   const cell=(s,k)=>{
     const row=Math.floor(k/sp.na),col=k%sp.na;
     const [lx,ty]=sp.pos?sp.pos[k]:[sp.x+(sp.na-1-col)*sp.px,sp.y+row*sp.py];
-    const pos=`left:${lx.toFixed(2)}mm;top:${ty.toFixed(2)}mm;width:${w}mm;height:${h}mm;padding:${pad}`;
+    // الطابعات لا تطبع قرب حافة الورقة (نحو 5 مم): الملصق الملاصق للحافة يُزاد له هامش أمان من تلك الجهة حتى لا يُقصّ النصّ
+    const SAFE=6,ex=(sp.W>200&&!sp.el&&!tiny)?{l:lx<SAFE?SAFE-lx:0,r:(sp.W-(lx+w))<SAFE?SAFE-(sp.W-(lx+w)):0}:{l:0,r:0};
+    const padC=ex.l||ex.r?pad.split(" "):null,padS=padC?`${padC[0]} ${(parseFloat(padC[1])+ex.r).toFixed(2)}mm ${padC[0]} ${(parseFloat(padC[1])+ex.l).toFixed(2)}mm`:pad;
+    const pos=`left:${lx.toFixed(2)}mm;top:${ty.toFixed(2)}mm;width:${w}mm;height:${h}mm;padding:${padS}`;
     const nm=`<div class="nm" style="font-size:${mf.toFixed(2)}mm">${esc(s.name)}</div>`,no=`<div class="no" style="font-size:${nf.toFixed(2)}mm">${s.seat??'—'}</div>`;
     if(tiny)return `<div class="lab row" style="${pos}">${no}${nm}</div>`;
     return `<div class="lab ${sp.el?'el':''}" style="${pos}">${h>=30&&!sp.el?`<div class="s">${s.nid?'السجل المدني: '+esc(s.nid):'&nbsp;'}</div>`:''}${nm}${no}${sp.el?'':`<div class="ft f3" style="font-size:${ff.toFixed(2)}mm"><span>${esc(gOf(s.gradeId).name)}</span><b>رقم الجلوس</b><span>${esc(cOf(s.committeeId)?.name||'')}</span></div>`}</div>`;
@@ -2363,7 +2376,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.83';
+const APP_VERSION='1.0.84';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
