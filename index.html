@@ -2181,7 +2181,8 @@ function dQAssign(alt){
   return out||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا يوجد تكليف لهذا الاختيار. ${doc==='qalt'?'أشِّر على «مركزي» للمادة وحدِّد «معلم المادة» لها':'حدِّد «معلم المادة» لها'} في تبويب «جدول الاختبارات».</div>`;
 }
 function dSchedule(){
-  const gs=schGrades().filter(g=>!g.noPrint);const days=pDays(),p2=i=>i>0&&i<days.length&&days[i].period==='الثانية';
+  // الصف المضاف الذي لا مواد مسجلة له في أي يوم لا يُطبع
+  const gs=schGrades().filter(g=>!g.noPrint&&(!g.dur||S.days.some(d=>hasEx(d.id,g.id))));const days=pDays(),p2=i=>i>0&&i<days.length&&days[i].period==='الثانية';
   if(!days.length||!gs.length)return '';
   return `<section class="page land sched"><div class="sfit">${head('جدول الاختبارات',esc(examLine()))}
   <table class="pt fit nwfit" style="font-size:12pt"><thead><tr><th>اليوم والتاريخ</th><th>الفترة</th>${gs.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
@@ -2395,7 +2396,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.90';
+const APP_VERSION='1.0.91';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
