@@ -83,6 +83,7 @@ table.pt.roll th,table.pt.roll td{padding-top:1px;padding-bottom:1px;line-height
 .page{font-family:"DocNaskh","Traditional Arabic","Traditional Arabic","Simplified Arabic","Geeza Pro","Times New Roman",serif}
 .page .hd,.page .ht,.page h1,.page h2,.page h3,.page .pt th,.page .sg b{font-family:"KufiStandardGK","Noto Kufi Arabic","Droid Arabic Kufi","Dubai","Segoe UI Semibold","Geeza Pro",Tahoma,sans-serif}
 .page .hd{font-size:9.5pt;font-weight:400;line-height:1.7}.page .ht{font-size:12pt;margin:8px 0 10px}.page .ht b{display:inline-block;font-size:17pt;font-weight:700;color:#0b5247;line-height:1.5;padding:2px 22px 4px;margin-bottom:3px;border:1.6px solid #0b5247;border-radius:8px;background:#eaf3f1;-webkit-print-color-adjust:exact;print-color-adjust:exact}.page.land .ht b{font-size:15pt}
+.poff{opacity:.4}.poff select,.poff input{pointer-events:auto}
 .page .pt th{font-size:.88em;font-weight:400}.page.lp,.page.lp *{font-family:"Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif}
 .ht{text-align:center;font-size:13pt;line-height:1.5;margin-bottom:8px}.land .hd .hg img{height:17mm}
 .hd .hl{text-align:left}
@@ -1508,11 +1509,12 @@ function updTimes(){
   });
 }
 function setStart(v){S.examStart=v||'07:30';save();updTimes()}
+function setPr(id,v){const g=gOf(id);if(g){g.noPrint=!v;save();rSchedule()}}
 function rSchedule(){
   const gs=schGrades();
   const cells=d=>gs.map(g=>{const e=ex(d.id,g.id)||{},cur=e.subj||'';
     const opts=subjs().filter(s=>s===cur||(durOf(s,g)&&!subjUsed(g.id,s,d.id)));if(cur&&!opts.includes(cur))opts.push(cur);
-    return `<td class="ec"><select onchange="setSubj('${d.id}','${g.id}',this.value)"><option value="">— المادة —</option>${opts.map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('')}</select>
+    return `<td class="ec${g.noPrint?' poff':''}"><select onchange="setSubj('${d.id}','${g.id}',this.value)"><option value="">— المادة —</option>${opts.map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('')}</select>
       <label><input type="checkbox" ${e.central?'checked':''} onchange="setEx('${d.id}','${g.id}','central',this.checked)"> مركزي</label><div class="tm" id="tm_${d.id}_${g.id}"></div>${cur?tchSel(d.id,g.id,e):''}</td>`}).join('');
   const rows=S.days.map((d,i)=>{
     if(isP2(i))return `<tr class="p2"><th class="pc">الثانية</th>${cells(d)}<td class="ac"><button class="btn sec sm" title="نسخ أول مادة إلى الخانات الفارغة" onclick="fillRow('${d.id}')">تعميم</button><button class="btn dan sm" onclick="delDay(${i},true)">حذف الفترة</button></td></tr>`;
@@ -1527,7 +1529,7 @@ function rSchedule(){
    <div class="bar"><label class="f">وقت بداية الاختبار (الفترة الأولى)<input type="time" value="${esc(S.examStart||'07:30')}" onchange="setStart(this.value)"></label>
     <label class="f">الفاصل بين الفترتين<select onchange="S.examGap=+this.value;save();updTimes()">${[0,10,15,20,30,45,60,90].map(m=>`<option value="${m}" ${m===(S.examGap==null?30:+S.examGap)?'selected':''}>${m?m+' دقيقة':'بدون فاصل'}</option>`).join('')}</select></label></div>
    <div class="bar"><button class="btn" onclick="addDay()">إضافة يوم</button><button class="btn sec" onclick="seqDates()">تسلسل التواريخ من أول يوم</button></div>
-   ${S.days.length?`<div class="scroll" style="max-height:none"><table class="t sch"><thead><tr><th>اليوم والتاريخ</th><th>الفترة</th>${gs.map(g=>`<th>${esc(g.name)}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="hint">لم تُضف أيام بعد.</p>'}
+   ${S.days.length?`<div class="scroll" style="max-height:none"><table class="t sch"><thead><tr class="prr"><th colspan="2" style="font-size:12px;font-weight:400">يظهر في الطباعة</th>${gs.map(g=>`<th><input type="checkbox" ${g.noPrint?'':'checked'} onchange="setPr('${g.id}',this.checked)" aria-label="طباعة ${esc(g.name)}" style="width:18px;height:18px;cursor:pointer"></th>`).join('')}<th></th></tr><tr><th>اليوم والتاريخ</th><th>الفترة</th>${gs.map(g=>`<th${g.noPrint?' class="poff"':''}>${esc(g.name)}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="hint">لم تُضف أيام بعد.</p>'}
   </div>`;
   updTimes();
 }
@@ -2179,7 +2181,7 @@ function dQAssign(alt){
   return out||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا يوجد تكليف لهذا الاختيار. ${doc==='qalt'?'أشِّر على «مركزي» للمادة وحدِّد «معلم المادة» لها':'حدِّد «معلم المادة» لها'} في تبويب «جدول الاختبارات».</div>`;
 }
 function dSchedule(){
-  const gs=schGrades();const days=pDays(),p2=i=>i>0&&i<days.length&&days[i].period==='الثانية';
+  const gs=schGrades().filter(g=>!g.noPrint);const days=pDays(),p2=i=>i>0&&i<days.length&&days[i].period==='الثانية';
   if(!days.length||!gs.length)return '';
   return `<section class="page land sched"><div class="sfit">${head('جدول الاختبارات',esc(examLine()))}
   <table class="pt fit nwfit" style="font-size:12pt"><thead><tr><th>اليوم والتاريخ</th><th>الفترة</th>${gs.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
@@ -2393,7 +2395,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.89';
+const APP_VERSION='1.0.90';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
