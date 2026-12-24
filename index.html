@@ -982,6 +982,10 @@ const DOCFN={statement:dStatement,door:dDoor,labels:dLabels,roll:dRoll,delivery:
 const LAND=new Set();
 const FILT={com:['door','labels','roll','delivery'],grade:['seats','labels','delivery'],order:['labels','roll','delivery']};
 let _pdoc='';
+// اسم ملف PDF عند الحفظ = اسم النموذج المطبوع (المتصفح يأخذه من عنوان الصفحة أثناء الطباعة)
+let _t0='';
+addEventListener('beforeprint',()=>{if(tab==='print'&&DOCS[P.doc]){_t0=document.title;document.title=String(DOCS[P.doc]).replace(/[\\\/:*?"<>|]+/g,'-').trim()}});
+addEventListener('afterprint',()=>{if(_t0){document.title=_t0;_t0=''}});
 function rPrint(){
   // كشف التسليم يُملأ من جدول الاختبارات (المادة واليوم والتاريخ والفترة) تلقائياً: الافتراضي «كل الأيام»
   if(P.doc!==_pdoc){if(P.doc==='delivery'&&!P.day&&S.days.length)P.day='all';_pdoc=P.doc}
@@ -2403,7 +2407,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.92';
+const APP_VERSION='1.0.93';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
