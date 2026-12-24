@@ -1535,8 +1535,8 @@ function rSchedule(){
 }
 // معلمو المادة (للشاشة فقط، لا يُطبعون): الأول مصحح، والثاني — أو زميل التخصص — مراجع
 function tchSel(did,gid,e){
-  const t=e.tch||[],all=[...new Set(S.teachers.filter(x=>x.name).map(x=>x.name.trim()))].sort((a,b)=>a.localeCompare(b,'ar')),list=all;
-  const one=(i,ph)=>{const cur=t[i]||'',ns=list.filter(n=>n===cur||!t.includes(n));if(cur&&!ns.includes(cur))ns.unshift(cur);
+  const t=e.tch||[],all=[...new Set(S.teachers.filter(x=>x.name).map(x=>x.name.trim()))].sort((a,b)=>a.localeCompare(b,'ar'));
+  const one=(i,ph)=>{const cur=t[i]||'',list=i===1?revCands(e.subj,(gOf(gid)||{}).stage,t[0]).sort((a,b)=>a.localeCompare(b,'ar')):all,ns=list.filter(n=>n===cur||!t.includes(n));if(cur&&!ns.includes(cur))ns.unshift(cur);
     return `<select class="tch" title="لا يظهر في الطباعة" onchange="setTch('${did}','${gid}',${i},this.value)"><option value="">${ph}</option>${ns.map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('')}</select>`};
   return all.length?one(0,'— معلم المادة —')+one(1,'— المعلم الثاني —'):'';
 }
@@ -1548,6 +1548,13 @@ function setTch(did,gid,i,v){
 function tchStages(name){const s=new Set();S.days.forEach(d=>Object.entries(S.exams[d.id]||{}).forEach(([gid,e])=>{const g=gOf(gid);if(g&&e.subj&&(e.tch||[]).includes(name))s.add(g.stage)}));return s}
 // يعيد اختيار المراجعين المختارين آلياً بعد أي تغيير في معلمي المواد
 function reTch(){S.days.forEach(d=>Object.entries(S.grading[d.id]||{}).forEach(([gid,o])=>{if(o.ar)applyTch(d.id,gid)}))}
+// مرشحو المراجع: زملاء التخصص من المرحلة نفسها (أو من لم تُعرف مرحلته)؛ وإن لم يوجد أحد منهم أُتيح للمدير اختيار أي معلم
+function revCands(subj,stage,except){
+  const names=[...new Set(S.teachers.filter(x=>x.name&&x.name!==except).map(x=>x.name))];
+  const sp=[...new Set(S.teachers.filter(x=>x.name&&x.name!==except&&teaches(x,subj)).map(x=>x.name))];
+  const ok=sp.filter(n=>tchStages(n).has(stage)||!tchStages(n).size);
+  return ok.length?ok:names;
+}
 // يضبط المصحح والمراجع من معلمي المادة؛ يعيد false إن لم يُحدَّد معلم
 function applyTch(did,gid){
   const e=ex(did,gid),t=e&&e.tch||[];if(!t.length)return false;
@@ -1750,12 +1757,12 @@ function rAssign(){
    :'<p class="hint">لا توجد لجان فيها اختبار هذا اليوم. تأكد من جدول الاختبارات ومن توزيع الطلاب على اللجان.</p>'}
   </div>
   <div class="card"><h2>المصحح والمراجع — ${esc(dayLbl(d))}</h2>
-   <p class="hint">إذا حُدّد معلم المادة في «جدول الاختبارات» صار هو المصحح وزميله في التخصص من المرحلة نفسها مراجعاً تلقائياً، ويمكن تعديلهما هنا. تعرض القائمتان معلمي تخصص المادة حسب «التخصص» المسجل لكل معلم في تبويب «المعلمون واللجان».</p>
+   <p class="hint">إذا حُدّد معلم المادة في «جدول الاختبارات» صار هو المصحح وزميله في التخصص من المرحلة نفسها مراجعاً تلقائياً، ويمكن تعديلهما هنا. تعرض قائمة المصحح معلمي تخصص المادة، وقائمة المراجع زملاء التخصص من المرحلة نفسها؛ فإن لم يوجد زميل في المرحلة أُتيح لك اختيار أي معلم. التخصص من تبويب «المعلمون واللجان».</p>
    <div class="bar"><button class="btn" onclick="autoGrade()">اقتراح آلي لكل الأيام حسب التخصص</button>
     <button class="btn sec rst" title="مسح المصحح والمراجع لهذا اليوم" onclick="clr('grading','${d.id}')">↺ تصفير هذا اليوم</button><button class="btn sec rst" title="مسح المصحح والمراجع في كل الأيام" onclick="clr('grading')">↺ تصفير كل الأيام</button></div>
    ${gs.length?`<table class="t"><tr><th>الصف</th><th>المادة</th><th>المصحح</th><th>المراجع</th></tr>
    ${gs.map(g=>{const e=ex(d.id,g.id),r=(S.grading[d.id]||{})[g.id]||{};return `<tr><td>${esc(g.name)}</td><td>${esc(e.subj)}${e.central?' (مركزي)':''}</td>
-    ${['c','r'].map(k=>{const ns=[...new Set(S.teachers.filter(t=>t.name&&teaches(t,e.subj)).map(t=>t.name))],cur=r[k]||'';if(cur&&!ns.includes(cur))ns.push(cur);
+    ${['c','r'].map(k=>{const ns=k==='r'?revCands(e.subj,g.stage,r.c):[...new Set(S.teachers.filter(t=>t.name&&teaches(t,e.subj)).map(t=>t.name))],cur=r[k]||'';if(cur&&!ns.includes(cur))ns.push(cur);
       return `<td><select onchange="setGr('${d.id}','${g.id}','${k}',this.value)"><option value="">${ns.length?'— اختر —':'لا يوجد معلم بهذا التخصص'}</option>${ns.map(n=>`<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('')}</select></td>`}).join('')}</tr>`}).join('')}</table>`:'<p class="hint">لا توجد مواد في هذا اليوم.</p>'}
   </div>
   <div class="card"><h2>نصاب الملاحظة لكل معلم</h2>
@@ -2396,7 +2403,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.91';
+const APP_VERSION='1.0.92';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
