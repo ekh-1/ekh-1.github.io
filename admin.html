@@ -50,6 +50,9 @@ td input{width:100%}
  <div id="reqs"></div>
 </div>
 
+<div class="card"><h2>اقتراحات التطوير <span class="pill z" id="sgN">0</span></h2>
+ <div id="sugg"></div></div>
+
 <div class="card"><h2>المدارس المشتركة <span class="pill z" id="scN">0</span></h2>
  <p class="hint">التعديل هنا (البيانات، تاريخ الانتهاء، الإيقاف، الحذف) يسري فوراً، ويظهر عند المدرسة في تشغيلها التالي. المدرسة نفسها لا تستطيع تغيير بيانات تسجيلها.</p>
  <div id="list"></div>
@@ -134,9 +137,9 @@ const put=(path,obj)=>api('PATCH',path,cEnc(obj));
 const patch=(path,obj)=>api('PATCH',path,cEnc(obj),'?'+Object.keys(obj).map(k=>'updateMask.fieldPaths='+k).join('&'));
 
 /* ===== البيانات ===== */
-let REQ=[],SCH=[],SEEN={};
+let REQ=[],SCH=[],SEEN={},SUG=[],SUGOK=true;
 async function loadAll(){
-  let seen;[REQ,SCH,seen]=await Promise.all([list('requests'),list('schools'),list('seen').catch(()=>null)]);
+  let seen,sug;[REQ,SCH,seen,sug]=await Promise.all([list('requests'),list('schools'),list('seen').catch(()=>null),list('suggestions').catch(()=>null)]);SUG=(sug||[]).sort((a,b)=>String(b.at).localeCompare(String(a.at)));SUGOK=!!sug;
   SEEN=seen&&Object.fromEntries(seen.map(x=>[x.id,x.at]));
   REQ.sort((a,b)=>String(b.created).localeCompare(String(a.created)));SCH.sort((a,b)=>String(b.made).localeCompare(String(a.made)));render();
 }
@@ -183,7 +186,10 @@ function del(i,btn){const s=SCH[i];if(!confirm('حذف اشتراك «'+(s.name|
 function copy(i){const s=SCH[i],c=`كود تفعيل منصة أعمال الاختبارات: ${s.code}\nيُدخل مع بيانات التسجيل كما أرسلتموها (الرقم الوزاري والبريد والجوال).\nالاشتراك سارٍ حتى ${s.expires}.\nرابط المنصة: https://ekh-1.github.io`;
   (navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('نُسخت رسالة الكود'),()=>prompt('انسخ الكود:',s.code))}
 const when=t=>{const d=new Date(t);return isNaN(d)?'—':ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+function delSug(i,btn){busy(btn,async()=>{await api('DELETE','suggestions/'+SUG[i].id);SUG.splice(i,1);render()})}
 function render(){
+  $('sgN').textContent=SUG.length;$('sgN').className='pill'+(SUG.length?'':' z');
+  $('sugg').innerHTML=!SUGOK?'<p class="hint">غير متاح: انشر قواعد الحماية المحدَّثة في Firebase.</p>':SUG.length?SUG.map((x,i)=>{const sc=SCH.find(s=>s.id===x.lic);return `<div style="border-bottom:1px solid var(--line);padding:10px 0"><div class="hint" style="margin:0 0 4px"><b>${esc((sc&&sc.name)||x.school||'—')}</b> — ${when(x.at)} <button class="btn dan sm" onclick="delSug(${i},this)">حذف</button></div><div style="white-space:pre-wrap">${esc(x.text)}</div></div>`}).join(''):'<p class="hint">لا توجد اقتراحات بعد.</p>';
   $('nDur').innerHTML=$('nDur').innerHTML||durOpts();
   const nw=REQ.filter(q=>q.status==='new');$('rqN').textContent=nw.length;$('rqN').className='pill'+(nw.length?'':' z');$('scN').textContent=SCH.length;
   document.title=(nw.length?'('+nw.length+') ':'')+'لوحة تحكم منصة أعمال الاختبارات';
