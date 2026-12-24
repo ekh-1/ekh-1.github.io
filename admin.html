@@ -21,7 +21,7 @@ input,select{font:inherit;padding:7px 9px;border:1px solid #c5cdc9;border-radius
 .btn{font:inherit;border:1px solid var(--p);background:var(--p);color:#fff;padding:7px 14px;border-radius:6px;cursor:pointer}
 .btn:disabled{opacity:.5;cursor:wait}
 .btn.sec{background:#fff;color:var(--p)}.btn.dan{background:#fff;color:var(--warn);border-color:#e3b5b1}.btn.sm{padding:3px 9px;font-size:13px}
-.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}th{background:#eef3f1;font-size:13px;white-space:nowrap}
+.seen{display:block;font-size:14px;color:#333;margin-top:6px;padding-top:5px;border-top:1px dashed #bbb;white-space:nowrap}.seen b{color:#0b6b52;direction:ltr;unicode-bidi:plaintext}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}th{background:#eef3f1;font-size:13px;white-space:nowrap}
 td.r{text-align:right;min-width:190px}td.l{direction:ltr;font-size:13.5px;white-space:nowrap}td.code{direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;white-space:nowrap}
 td input{width:100%}
 .st{font-weight:700}.st.ok{color:var(--p)}.st.off,.st.exp{color:var(--warn)}
@@ -192,14 +192,13 @@ function render(){
    ${q.status==='new'?`<td><select id="rd${i}">${durOpts()}</select></td><td style="white-space:nowrap"><button class="btn sm" onclick="approve(${i},this)">اعتماد وإصدار الكود</button> <button class="btn dan sm" onclick="reject(${i},this)">رفض</button></td>`
     :`<td class="st ${q.status==='approved'?'ok':'off'}">${q.status==='approved'?'معتمد':'مرفوض'}</td><td><button class="btn sec sm" onclick="delReq(${i},this)">إزالة من القائمة</button></td>`}</tr>`).join('')}</table></div>`:'<p class="hint">لا توجد طلبات.</p>';
   const t=today();
-  $('list').innerHTML=SCH.length?`<div class="tw"><table><tr><th>م</th><th>المدرسة</th><th>مدير المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>كود التفعيل</th><th>ينتهي في</th><th>الحالة</th><th>آخر دخول</th><th>تمديد / مدة جديدة</th><th></th></tr>
+  $('list').innerHTML=SCH.length?`<div class="tw"><table><tr><th>م</th><th>المدرسة</th><th>مدير المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>كود التفعيل</th><th>ينتهي في</th><th>الحالة</th><th>تمديد / مدة جديدة</th><th></th></tr>
   ${SCH.map((s,i)=>{const st=!s.active?['off','موقوف']:s.expires<t?['exp','منتهٍ']:['ok','سارٍ'];
-   return `<tr><td>${i+1}</td><td class="r"><input value="${esc(s.name)}" onchange="edit(${i},'name',this.value,this)"></td><td class="r"><input value="${esc(s.principal||'')}" onchange="edit(${i},'principal',this.value,this)"></td>
+   return `<tr><td>${i+1}</td><td class="r"><input value="${esc(s.name)}" onchange="edit(${i},'name',this.value,this)"><div class="seen">آخر دخول: <b>${SEEN?(SEEN[s.id]?when(SEEN[s.id]):'—'):'<span title="انشر قواعد الحماية المحدَّثة">غير متاح</span>'}</b></div></td><td class="r"><input value="${esc(s.principal||'')}" onchange="edit(${i},'principal',this.value,this)"></td>
    <td class="l"><input dir="ltr" style="width:95px" value="${esc(s.mno)}" onchange="edit(${i},'mno',this.value,this)"></td><td class="l"><input dir="ltr" style="min-width:170px" value="${esc(s.email)}" onchange="edit(${i},'email',this.value,this)"></td><td class="l"><input dir="ltr" style="width:110px" maxlength="10" value="${esc(s.mobile)}" onchange="edit(${i},'mobile',this.value,this)"></td>
    <td class="code">${esc(s.code)} <button class="btn sec sm" onclick="copy(${i})">نسخ</button></td>
    <td><input type="date" value="${esc(s.expires)}" onchange="edit(${i},'expires',this.value,this)"></td>
    <td class="st ${st[0]}">${st[1]}</td>
-   <td class="l" style="white-space:nowrap">${SEEN?(SEEN[s.id]?when(SEEN[s.id]):'—'):'<span title="انشر قواعد الحماية المحدَّثة">غير متاح</span>'}</td>
    <td style="white-space:nowrap"><select id="xd${i}">${durOpts()}</select> <button class="btn sm" title="إضافة المدة إلى تاريخ الانتهاء الحالي" onclick="renew(${i},0,this)">تمديد</button> <button class="btn sec sm" title="مدة تبدأ من اليوم بدل المدة الحالية" onclick="renew(${i},1,this)">مدة جديدة</button></td>
    <td style="white-space:nowrap"><button class="btn ${s.active?'dan':''} sm" onclick="toggle(${i},this)">${s.active?'إيقاف الاشتراك':'إعادة التفعيل'}</button> <button class="btn dan sm" onclick="del(${i},this)">حذف</button></td></tr>`}).join('')}</table></div>`:'<p class="hint">لا توجد مدارس مشتركة بعد.</p>';
 }
