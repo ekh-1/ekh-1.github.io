@@ -351,7 +351,7 @@ const examLine=()=>`${S.school.examTitle} ${S.school.term} ${S.school.year}هـ`
 /* ================= التنقل ================= */
 const TABS=[['settings','١. بيانات المدرسة'],['committees','٢. اللجان والتوزيع'],['students','٣. الطلاب وأرقام الجلوس'],['print','٤. الطباعة']];
 let tab='settings';
-const VIEWS={settings:rSettings,students:rStudents,committees:rCommittees,print:rPrint,sugg:rSugg};
+const VIEWS={settings:rSettings,students:rStudents,committees:rCommittees,print:rPrint};
 function go(t){tab=t;render()}
 const FEM=()=>S.school.gender==='بنات';
 const G=(m,f)=>FEM()?f:m;
@@ -981,33 +981,6 @@ const DOCFN={statement:dStatement,door:dDoor,labels:dLabels,roll:dRoll,delivery:
 const LAND=new Set();
 const FILT={com:['door','labels','roll','delivery'],grade:['seats','labels','delivery'],order:['labels','roll','delivery']};
 let _pdoc='';
-/* ===== اقتراحات التطوير: يكتبها المشترك فتصل إلى لوحة المدير ===== */
-const SGK='exams-suggestions',sgList=()=>{try{return JSON.parse(localStorage.getItem(SGK))||[]}catch(e){return []}};
-function rSugg(){
-  const l=GATED&&licGet(),ok=l&&l.code,my=sgList();
-  $('main').innerHTML=`<div class="card"><h2>اقتراحات تطوير المنصة</h2>
-   <p class="hint">اكتب ما تقترحه لتحسين المنصة (نموذج جديد، تعديل في نموذج، ميزة تحتاجها)، وسيصل إلى إدارة المنصة مباشرة مع اسم مدرستك.</p>
-   ${ok?'':'<p class="hint" style="color:#b3261e">الإرسال متاح بعد تفعيل الاشتراك في النسخة المنشورة من المنصة.</p>'}
-   <label class="f" style="display:block">اقتراحك<textarea id="sgT" rows="6" maxlength="1000" style="width:100%" placeholder="اكتب اقتراحك هنا…" oninput="$('sgN').textContent=this.value.length"></textarea></label>
-   <div class="bar" style="margin-top:8px"><button class="btn" id="sgB" onclick="sgSend()" ${ok?'':'disabled'}>رفع الاقتراح</button><span class="hint" style="margin:0"><span id="sgN">0</span> / 1000 حرف</span></div></div>
-   ${my.length?`<div class="card"><h2>اقتراحاتك المرسلة</h2>${my.map(x=>`<div style="border-bottom:1px solid var(--line);padding:8px 0"><div class="hint" style="margin:0 0 4px">${esc(new Date(x.at).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{dateStyle:'medium',timeStyle:'short'}))} — ${x.sent?'<b style="color:#0b6b52">وصل إلى الإدارة</b>':'<b style="color:#b3261e">لم يصل بعد (يُعاد الإرسال عند توفر الإنترنت)</b>'}</div><div style="white-space:pre-wrap">${esc(x.text)}</div></div>`).join('')}</div>`:''}`;
-}
-async function sgPush(x){
-  const l=licGet();if(!l||!l.code||!FB.projectId||x.sent)return false;
-  try{const r=await fetch(cUrl('suggestions/'+x.id)+'?key='+FB.apiKey,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(cEnc({text:x.text,school:l.school||'',lic:await licId(l.code),at:x.at}))});
-    if(r.ok){x.sent=true;return true}}catch(e){}
-  return false;
-}
-async function sgSend(){
-  const t=($('sgT').value||'').trim();if(t.length<5){toast('اكتب الاقتراح أولاً');return}
-  const last=+localStorage.getItem(SGK+'-t')||0;if(Date.now()-last<20000){toast('انتظر قليلاً قبل إرسال اقتراح آخر');return}
-  const b=$('sgB');b.disabled=true;
-  const x={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''),text:t.slice(0,1000),at:new Date().toISOString(),sent:false};
-  const ok=await sgPush(x);localStorage.setItem(SGK,JSON.stringify([x,...sgList()].slice(0,30)));localStorage.setItem(SGK+'-t',Date.now());
-  toast(ok?'وصل اقتراحك إلى إدارة المنصة. شكراً لك':'حُفظ الاقتراح وسيُرسل عند توفر الإنترنت');rSugg();
-}
-async function sgRetry(){const a=sgList();if(!a.some(x=>!x.sent))return;let ch=false;for(const x of a)if(!x.sent&&await sgPush(x))ch=true;if(ch){localStorage.setItem(SGK,JSON.stringify(a));if(tab==='sugg')rSugg()}}
-addEventListener('online',sgRetry);setInterval(sgRetry,10*60*1000);
 function rPrint(){
   // كشف التسليم يُملأ من جدول الاختبارات (المادة واليوم والتاريخ والفترة) تلقائياً: الافتراضي «كل الأيام»
   if(P.doc!==_pdoc){if(P.doc==='delivery'&&!P.day&&S.days.length)P.day='all';_pdoc=P.doc}
@@ -2413,14 +2386,14 @@ function dCovers(){
 Object.assign(DOCFN,{decision:dDecision,subcoms:dSubcoms,decAll:()=>dDecision()+dSubcoms(),dec_control:()=>subPage('control'),dec_watch:()=>subPage('watch'),dec_correct:()=>subPage('correct'),dec_record:()=>subPage('record'),instr:dInstr,schedule:dSchedule,qassign:dQAssign,qalt:()=>dQAssign(true),qall:()=>dQAssign()+dQAssign(true)+dQSped(),qteach:()=>dQTeach(),qrec2:()=>dQRec2(),qrec3:()=>dQRec3(),qrec4:()=>dQRec4(),pledge:()=>dPledge(),qrec:dQRec,envl:dEnvl,qsped:dQSped,graders:dGraders,procAll:dProcAll,daily:dDaily,receive:()=>dReceive(P.stage),absent:dAbsent,cycle:dCycle,openclose:dOpenClose,minutes:dMinutes,covers:dCovers});
 
 /* ================= تسجيل التبويبات ================= */
-TABS.splice(3,1,['schedule','٤. جدول الاختبارات'],['teachers','٥. المعلمون واللجان'],['assign','٦. الملاحظة والتصحيح'],['follow','٧. الغياب والمتابعة'],['print','٨. الطباعة'],['sugg','٩. اقتراحات التطوير']);
+TABS.splice(3,1,['schedule','٤. جدول الاختبارات'],['teachers','٥. المعلمون واللجان'],['assign','٦. الملاحظة والتصحيح'],['follow','٧. الغياب والمتابعة'],['print','٨. الطباعة']);
 Object.assign(VIEWS,{teachers:rTeachers,schedule:rSchedule,assign:rAssign,follow:rFollow});
 render();
 </script>
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.88';
+const APP_VERSION='1.0.89';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
