@@ -1307,6 +1307,20 @@ function addSubj(v){
   if(subjs().includes(v)){toast('المادة موجودة في الجدول');render();return}
   S.subjects=[...subjs(),v];render();toast('أُضيفت المادة'+(PLAN[v]?' بأزمنتها من الخطة الدراسية':'، حدّد زمنها لكل صف'));
 }
+const GSTD=['الأول الابتدائي','الثاني الابتدائي','الثالث الابتدائي','الرابع الابتدائي','الخامس الابتدائي','السادس الابتدائي','الأول المتوسط','الثاني المتوسط','الثالث المتوسط'];
+const durGrades=()=>S.grades.filter(g=>usedGrades().includes(g)||g.dur);
+function addGradeDur(v){
+  if(!v){render();return}
+  let nm=v,st='p',ord=0;
+  if(v==='*'){nm=(prompt('اسم الصف الجديد:')||'').trim();if(!nm){render();return}st=/متوسط/.test(nm)?'m':'p'}
+  else{const k=GSTD.indexOf(v);st=k<6?'p':'m';ord=k<6?k+1:k-5}
+  const ex0=S.grades.find(g=>g.name===nm);
+  if(ex0){ex0.dur=true;render();toast('الصف موجود في الجدول');return}
+  if(!ord)ord=S.grades.filter(g=>g.stage===st).length+1;
+  S.grades.push({id:uid(),name:nm,short:ord+(st==='p'?'ب':'م'),stage:st,ord,seatStart:(S.grades.length+1)*100+1,dur:true});
+  S.grades.sort((a,b)=>(a.stage===b.stage?a.ord-b.ord:a.stage==='p'?-1:1));
+  save();render();toast('أُضيف الصف'+(planIdx(S.grades.find(g=>g.name===nm))>=0?' بأزمنته من الخطة الدراسية':'، حدّد زمن كل مادة له'));
+}
 function delSubj(s){
   if(S.days.some(d=>Object.values(S.exams[d.id]||{}).some(e=>e&&e.subj===s))){alert('المادة مستخدمة في جدول الاختبارات؛ أزلها من الجدول أولاً.');return}
   if(!confirm('حذف مادة «'+s+'» من جدول الأزمنة؟'))return;
@@ -1473,7 +1487,7 @@ const DMIN={'ساعة':60,'ساعة ونصف':90,'ساعتان':120,'ساعتا�
 const t2m=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(s||'');return m?+m[1]*60+ +m[2]:null};
 const m2t=m=>`${_p2(Math.floor(m/60)%24)}:${_p2(m%60)}`;
 const tShow=m=>{const hh=Math.floor(m/60)%24;return `${hh%12||12}:${_p2(m%60)} ${hh<12?'ص':'م'}`};
-const schGrades=()=>usedGrades().length?usedGrades():S.grades;
+const schGrades=()=>{const u=usedGrades(),a=S.grades.filter(g=>u.includes(g)||g.dur);return a.length?a:S.grades};
 // بداية الفترة الأولى والفاصل بين الفترتين من الحقلين أعلى التبويب
 function startMin(i){
   if(isP2(i))return endMax(i-1)+(S.examGap==null?30:+S.examGap);
@@ -1496,7 +1510,7 @@ function updTimes(){
 }
 function setStart(v){S.examStart=v||'07:30';save();updTimes()}
 function rSchedule(){
-  const gs=usedGrades().length?usedGrades():S.grades;
+  const gs=schGrades();
   const cells=d=>gs.map(g=>{const e=ex(d.id,g.id)||{},cur=e.subj||'';
     const opts=subjs().filter(s=>s===cur||(durOf(s,g)&&!subjUsed(g.id,s,d.id)));if(cur&&!opts.includes(cur))opts.push(cur);
     return `<td class="ec"><select onchange="setSubj('${d.id}','${g.id}',this.value)"><option value="">— المادة —</option>${opts.map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('')}</select>
@@ -1783,11 +1797,12 @@ function rFollow(){
 function settingsExtra(){
   const durCard=`<div class="card"><h2>زمن إجابة كل مادة</h2>
    <p class="hint">الزمن الافتراضي محسوب من عدد حصص المادة في الخطة الدراسية: (١–٢ حصة) ساعة ونصف، (٣–٤ حصص) ساعتان، (٥ حصص فأكثر) ساعتان ونصف. يُعتمد هذا الزمن تلقائياً في جدول الاختبارات عند اختيار المادة. «لا تُختبر» تُخفي المادة عن ذلك الصف. الأيقونة ↺ تظهر عند التعديل وتُعيد الزمن الافتراضي.</p>
-   <div class="scroll" style="max-height:none"><table class="t"><thead><tr><th>المادة</th>${schGrades().map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
-   ${subjs().map(s=>`<tr><th style="white-space:nowrap">${esc(s)} <button class="btn dan sm" title="حذف المادة من الجدول" onclick="delSubj('${esc(s)}')">×</button></th>${schGrades().map(g=>{const v=durOf(s,g),ch=v!==defDur(s,g);return `<td style="white-space:nowrap${ch?';background:#fff6e0':''}"><select style="width:auto" onchange="setDur('${s}','${g.id}',this.value)"><option value="" ${v?'':'selected'}>لا تُختبر</option>${DURS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>${ch?` <button class="btn sec sm" title="استعادة الزمن الافتراضي: ${defDur(s,g)||'لا تُختبر'}" onclick="resetDur('${s}','${g.id}')">↺</button>`:''}</td>`}).join('')}</tr>`).join('')}
+   <div class="scroll" style="max-height:none"><table class="t"><thead><tr><th>المادة</th>${durGrades().map(g=>`<th style="white-space:nowrap">${esc(g.name)}${!inGrade(g.id).length&&g.dur?` <button class="btn dan sm" title="حذف الصف من الجدول" onclick="delGrade(${S.grades.indexOf(g)})">×</button>`:''}</th>`).join('')}</tr></thead><tbody>
+   ${subjs().map(s=>`<tr><th style="white-space:nowrap">${esc(s)} <button class="btn dan sm" title="حذف المادة من الجدول" onclick="delSubj('${esc(s)}')">×</button></th>${durGrades().map(g=>{const v=durOf(s,g),ch=v!==defDur(s,g);return `<td style="white-space:nowrap${ch?';background:#fff6e0':''}"><select style="width:auto" onchange="setDur('${s}','${g.id}',this.value)"><option value="" ${v?'':'selected'}>لا تُختبر</option>${DURS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>${ch?` <button class="btn sec sm" title="استعادة الزمن الافتراضي: ${defDur(s,g)||'لا تُختبر'}" onclick="resetDur('${s}','${g.id}')">↺</button>`:''}</td>`}).join('')}</tr>`).join('')}
    </tbody></table></div>
    <div class="bar" style="margin-top:10px"><label class="f">إضافة مادة<select onchange="addSubj(this.value)"><option value="">— اختر مادة —</option>${Object.keys(PLAN).filter(s=>!subjs().includes(s)).map(s=>`<option>${s}</option>`).join('')}<option value="*">مادة أخرى (كتابة الاسم)…</option></select></label>
-   <span class="hint" style="margin:0;align-self:flex-end">لإضافة مادة لصف بعينه: أضف المادة ثم اختر زمنها في عمود ذلك الصف واترك بقية الصفوف «لا تُختبر».</span></div></div>`;
+   <label class="f">إضافة صف<select onchange="addGradeDur(this.value)"><option value="">— اختر صف —</option>${GSTD.filter(n=>!durGrades().some(g=>g.name===n)).map(n=>`<option>${n}</option>`).join('')}<option value="*">صف آخر (كتابة الاسم)…</option></select></label>
+   <span class="hint" style="margin:0;align-self:flex-end">لإضافة صف: اختره من «إضافة صف» فيظهر عموداً بأزمنته من الخطة الدراسية. لإضافة مادة لصف بعينه: أضف المادة ثم اختر زمنها في عمود ذلك الصف واترك بقية الصفوف «لا تُختبر».</span></div></div>`;
   return durCard+`<div class="card"><h2>ترحيل لفصل جديد</h2>
    <p class="hint">يُبقي الطلاب واللجان والمعلمين وجدول المواد وتوزيع الملاحظين والمصححين، ويغيّر الفصل والعام ويمسح التواريخ والغياب ومتابعة الأوراق. تُحفظ نسخة احتياطية من الفصل الحالي تلقائياً قبل الترحيل.</p>
    <div class="bar"><label class="f">الفصل الجديد<input id="nt" value="${esc({'الأول':'الثاني','الثاني':'الثالث','الثالث':'الأول'}[S.school.term]||'')}"></label>
@@ -2165,14 +2180,14 @@ function dQAssign(alt){
   return out||`<div class="card noprint" style="zoom:1.38;text-align:center;color:var(--mut)">لا يوجد تكليف لهذا الاختيار. ${doc==='qalt'?'أشِّر على «مركزي» للمادة وحدِّد «معلم المادة» لها':'حدِّد «معلم المادة» لها'} في تبويب «جدول الاختبارات».</div>`;
 }
 function dSchedule(){
-  const gs=usedGrades();const days=pDays(),p2=i=>i>0&&i<days.length&&days[i].period==='الثانية';
+  const gs=schGrades();const days=pDays(),p2=i=>i>0&&i<days.length&&days[i].period==='الثانية';
   if(!days.length||!gs.length)return '';
   return `<section class="page land sched"><div class="sfit">${head('جدول الاختبارات',esc(examLine()))}
   <table class="pt fit nwfit" style="font-size:12pt"><thead><tr><th>اليوم والتاريخ</th><th>الفترة</th>${gs.map(g=>`<th>${esc(g.name)}</th>`).join('')}</tr></thead><tbody>
   ${days.map((d,i)=>`<tr>${p2(i)?'':`<th rowspan="${p2(i+1)?2:1}" style="line-height:1.35"><span style="font-size:1.15em">${esc(d.day)}</span>${d.date?`<br><span style="font-weight:400">${dv(d.date)}هـ</span><br><span style="font-weight:400;font-size:.85em">${gregOf(d.date)}</span>`:''}</th>`}<td>${esc(d.period)}</td>${gs.map(g=>{const e=ex(d.id,g.id);return `<td${e&&e.subj&&e.central?' class="cen"':''}>${e&&e.subj?`<b>${esc(e.subj)}</b><br><small>${esc(e.dur)}<br>${exTime(d,g,true)}</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table>${schedBox()}${sign2().replace('margin-top:12mm','margin-top:3mm')}</div></section>`;
 }
 function dGraders(){
-  const gs=usedGrades();const days=pDays();if(!days.length||!gs.length)return '';
+  const gs=schGrades();const days=pDays();if(!days.length||!gs.length)return '';
   // خانة كل مادة: الاسم في الأعلى وتحته مساحة توقيع مستقلة
   const cell=(d,g,k)=>{const e=ex(d.id,g.id);if(!(e&&e.subj))return '<td class="gx"></td>';
     return `<td class="gc"><div class="gn">${esc(((S.grading[d.id]||{})[g.id]||{})[k])||'&nbsp;'}</div><div class="gs"><span>التوقيع</span></div></td>`};
@@ -2379,7 +2394,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.86';
+const APP_VERSION='1.0.87';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
