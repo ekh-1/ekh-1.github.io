@@ -2407,7 +2407,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.94';
+const APP_VERSION='1.0.95';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
@@ -2508,8 +2508,9 @@ async function licCheck(l){
       else{const r=await fetch('licenses.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;L=((await r.json()).licenses||{})[await licId(l.code)]}}
   catch(e){return {st:'net'}}
   if(!L)return {st:'bad'};
-  if(!l.lastOk&&L.bind!==await licBind(l))return {st:'bad'};        // أول تفعيل: يجب أن تطابق البيانات ما سُجّل عند إصدار الكود
-  let cur=null;try{cur=await licOpen(l.code,L.data)}catch(e){}       // البيانات الحالية كما هي في لوحة المدير (قد يكون عدّلها)
+  let cur=null;try{cur=await licOpen(l.code,L.data)}catch(e){}
+  if(l.link&&!l.lastOk){if(!cur||dig(cur.mno)!==dig(l.mno)||dig(cur.mobile)!==dig(l.mobile))return {st:'bad'}}   // ربط جهاز: فك البيانات بالكود دليل حيازته، ويجب أن يطابق الرقم الوزاري والجوال
+  else if(!l.lastOk&&L.bind!==await licBind(l))return {st:'bad'};        // أول تفعيل: يجب أن تطابق البيانات ما سُجّل عند إصدار الكود       // البيانات الحالية كما هي في لوحة المدير (قد يكون عدّلها)
   if(L.active===false)return {st:'off',L,cur};if(L.expires&&L.expires<today())return {st:'exp',L,cur};return {st:'ok',L,cur};
 }
 // يحفظ الاشتراك بعد تحقق ناجح، معتمداً بيانات لوحة المدير إن وُجدت؛ يعيد true إذا تغيّرت البيانات
@@ -2524,7 +2525,59 @@ function licName(k){const l=GATED&&licGet();return l&&l.code&&l[k||'school']||''
 function licBadge(){const b=$('licb'),l=licGet();b.hidden=!GATED||!l||!l.code;if(l)b.textContent='الاشتراك حتى '+(l.expires||'—')}
 function licInfo(){const l=licGet();if(!l)return;if(confirm(`المدرسة: ${l.school||'—'}\nمدير المدرسة: ${l.principal||'—'}\nالرقم الوزاري: ${l.mno}\nالبريد الإلكتروني: ${l.email}\nالجوال: ${l.mobile}\nآخر دخول سابق: ${seenText(seenGet().prev)}\nالاشتراك سارٍ حتى: ${l.expires||'—'}\nآخر تحقق: ${new Date(l.lastOk).toLocaleString('ar-SA-u-ca-gregory-nu-latn')}\n\nهل تريد إدخال كود تفعيل آخر؟`))licScreen('',true)}
 let licDone=()=>{};
+let licMode='';
+const LINKREQ='ربط جهاز';
+function licScreenPre(){
+  const d=$('licDlg');
+  d.innerHTML=`<h3>التسجيل في منصة أعمال الاختبارات</h3>
+   <p style="font-size:16px;font-weight:700;text-align:center;margin:14px 0">هل مدرستك مشتركة في المنصة مسبقاً؟</p>
+   <div class="bar" style="justify-content:center;gap:10px"><button class="btn" onclick="licMode='link';licScreen('')">نعم، مشتركة (ربط هذا الجهاز)</button><button class="btn sec" onclick="licMode='new';licScreen('')">لا، تسجيل جديد</button></div>
+   <p class="hint" style="text-align:center">إن كانت مدرستك مشتركة من جهاز آخر فاختر «نعم»، ولا تسجّلها من جديد.</p>`;
+  d.dataset.lock='1';if(!d.open)d.showModal();
+}
+function licScreenLink(msg){
+  const d=$('licDlg'),l=licGet()||{},sent=!!l.rid,LK=l.mno?'readonly':'';
+  d.innerHTML=`<h3>ربط هذا الجهاز باشتراك مدرستك</h3>
+   <p class="hint">اكتب الرقم الوزاري للمدرسة ورقم جوال مدير المدرسة كما سُجّلا في الاشتراك. يُربط الجهاز بالاشتراك نفسه دون كود جديد.</p>
+   <label class="f"><span>الرقم الوزاري للمدرسة <b class="bad">*</b></span><input id="licM" ${LK} inputmode="numeric" autocomplete="off" value="${esc(l.mno||'')}"></label>
+   <label class="f"><span>رقم جوال مدير المدرسة (05XXXXXXXX) <b class="bad">*</b></span><input id="licP" ${LK} inputmode="numeric" maxlength="10" autocomplete="off" value="${esc(l.mobile||'')}"></label>
+   <label class="f">كود التفعيل (اختياري: إن كان معك يُفعَّل الجهاز فوراً)<input id="licIn" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" onkeydown="if(event.key==='Enter')linkGo()"></label>
+   ${sent&&!l.code?'<p class="hint" style="margin:0 0 6px">طلب الربط مُرسَل وبانتظار اعتماد إدارة المنصة. يُفعَّل الجهاز هنا تلقائياً بعد الاعتماد، أو أدخل الكود إن وصلك.</p>':''}
+   <div class="err" id="licErr">${msg||''}</div>
+   <div class="bar" style="justify-content:center"><button class="btn" id="licGo" onclick="linkGo()">${sent?'التحقق من اعتماد الطلب':'متابعة'}</button><button class="btn sec" onclick="linkBack()">${sent?'إلغاء الطلب والبدء من جديد':'رجوع'}</button></div>`;
+  d.dataset.lock='1';if(!d.open)d.showModal();
+  clearInterval(licScreen.t);if(FB.projectId&&sent&&!l.code)licScreen.t=setInterval(()=>{d.open?licPoll(true):clearInterval(licScreen.t)},20000);
+}
+function linkBack(){const l=licGet();if(l&&l.code)return;localStorage.removeItem(LKEY);licMode='';licScreen('')}
+function linkGo(){return licNorm(($('licIn')||{}).value).length>=8?linkSubmit():linkSend()}
+function linkFields(){
+  const mno=dig($('licM').value),mobile=dig($('licP').value),E=t=>{$('licErr').textContent=t;return null};
+  if(mno.length<3)return E('أدخل الرقم الوزاري للمدرسة.');
+  if(!/^05\d{8}$/.test(mobile))return E('رقم الجوال يتكون من 10 أرقام ويبدأ بـ 05.');
+  return {mno,mobile};
+}
+async function linkSend(){
+  const l0=licGet();if(l0&&l0.rid)return licPoll(false);
+  const f=linkFields();if(!f)return;
+  const rid=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''),b=$('licGo');
+  b.disabled=true;$('licErr').textContent='جارٍ إرسال الطلب…';
+  try{const r=await fetch(cUrl('requests')+'?documentId='+rid+'&key='+FB.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cEnc({school:LINKREQ,principal:'',mno:f.mno,email:'',mobile:f.mobile,created:new Date().toISOString(),status:'new'}))});if(!r.ok)throw 0}
+  catch(e){b.disabled=false;$('licErr').textContent='تعذر إرسال الطلب. تحقق من الإنترنت ثم أعد المحاولة.';return}
+  localStorage.setItem(LKEY,JSON.stringify({...f,email:'',school:'',principal:'',link:true,code:'',lastOk:0,rid}));
+  licScreenLink('<span class="ok">أُرسل طلب الربط. سيُفعَّل هذا الجهاز تلقائياً بعد اعتماده من إدارة المنصة.</span>');
+}
+async function linkSubmit(){
+  const f=linkFields();if(!f)return;const code=licNorm($('licIn').value);
+  $('licGo').disabled=true;$('licErr').textContent='جارٍ التحقق…';
+  const was=licGet()||{},l={...f,email:'',school:'',principal:'',link:true,code,lastOk:0,rid:was.rid||''},r=await licCheck(l);
+  if(r.st!=='ok'){$('licErr').textContent=r.st==='bad'?'الكود أو الرقم الوزاري أو الجوال لا يطابق بيانات الاشتراك.':LMSG[r.st]+(r.st==='exp'?' (انتهى في '+r.L.expires+')':'');$('licGo').disabled=false;return}
+  localStorage.setItem(LKEY,JSON.stringify(l));licStore(l,r);const sc=licGet().school;
+  $('licDlg').close();licBadge();toast('تم ربط الجهاز'+(sc?' — '+sc:'')+(r.L.expires?' — الاشتراك حتى '+r.L.expires:''));licDone();
+}
 function licScreen(msg,canClose){
+  const l0=licGet()||{};
+  if(!l0.mno&&!canClose&&licMode==='')return licScreenPre();
+  if(l0.link||(!l0.mno&&licMode==='link'))return licScreenLink(msg);
   const d=$('licDlg'),l=licGet()||{},v=k=>esc(l[k]||''),LK=l.mno?'readonly':'';   // بعد التسجيل تُجمَّد البيانات
   d.innerHTML=`<h3>التسجيل في منصة أعمال الاختبارات</h3>
    ${l.rid||l.code?'':'<p class="hint" style="margin:0 0 6px;background:var(--bg-accent);padding:8px;border-radius:8px"><b>سبق أن سجّلت مدرستك ولديك كود؟</b> اكتب بياناتك كما سجّلتها أول مرة بالضبط، ثم اكتب الكود في الخانة السفلى واضغط «تفعيل». <b>لا ترسل طلب تسجيل جديداً.</b></p>'}
@@ -2589,6 +2642,7 @@ function licFreeze(f){
 }
 const LMSG={bad:'كود التفعيل لا يطابق البيانات المسجلة. تأكد من الرقم الوزاري والبريد والجوال كما أرسلتها، ومن الكود.',off:'هذا الاشتراك موقوف. تواصل مع إدارة المنصة.',exp:'انتهى هذا الاشتراك. تواصل مع إدارة المنصة لتجديده.',net:'تعذر الاتصال بالإنترنت. اتصل ثم أعد المحاولة.'};
 async function licSubmit(){
+  if((licGet()||{}).link)return linkSubmit();
   const f=licFields();if(!f)return;
   const code=licNorm($('licIn').value);if(code.length<8){$('licErr').textContent='أدخل كود التفعيل كاملاً. إن لم يصلك بعد فأرسل طلب التسجيل وانتظر اعتماده.';return}
   if(!licFreeze(f))return;

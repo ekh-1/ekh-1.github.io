@@ -150,7 +150,16 @@ async function issue(d,expires,rid){
   const {id:_,...doc}=s;await put('schools/'+id,doc);await publish(s);SCH.unshift(s);return s;
 }
 async function busy(btn,fn){if(btn)btn.disabled=true;try{await fn()}catch(e){toast(e.message==='denied'?'لا صلاحية لهذا الحساب.':'تعذر التنفيذ. تحقق من الإنترنت ثم أعد المحاولة.')}if(btn)btn.disabled=false}
+const LINKREQ='ربط جهاز',isLink=q=>q.school===LINKREQ,linkOf=q=>SCH.find(s=>dig(s.mno)===dig(q.mno)&&s.code);
+function approveLink(i,btn){
+  const q=REQ[i],old=linkOf(q);
+  if(!old){alert('لا توجد مدرسة مشتركة بالرقم الوزاري '+q.mno+'. ارفض الطلب، أو أضف المدرسة أولاً ثم اعتمده.');return}
+  const okM=[old.mobile,old.omobile].some(m=>dig(m)&&dig(m)===dig(q.mobile));
+  if(!confirm('ربط جهاز جديد بكود المدرسة «'+(old.name||'—')+'» (ينتهي اشتراكها '+(old.expires||'—')+').\n'+(okM?'الجوال مطابق للمسجّل.':'⚠ الجوال المكتوب ('+q.mobile+') غير مطابق للمسجّل. تأكد من أن مقدّم الطلب هو مدير المدرسة.')+'\n\nمتابعة؟'))return;
+  busy(btn,async()=>{await patch('requests/'+q.id,{status:'approved',code:old.code});q.status='approved';q.code=old.code;render();toast('رُبط الجهاز بكود المدرسة الحالي — يتفعّل تلقائياً')});
+}
 function approve(i,btn){
+  if(isLink(REQ[i]))return approveLink(i,btn);
   const q=REQ[i],exp=addMonths(+$('rd'+i).value);
   if(!okMno(q.mno)||!okMail(q.email)||!okMob(q.mobile)){toast('بيانات الطلب غير مكتملة — ارفضه أو أضف المدرسة يدوياً');return}
   const old=SCH.find(s=>s.mno===q.mno);
@@ -194,8 +203,8 @@ function render(){
   const nw=REQ.filter(q=>q.status==='new');$('rqN').textContent=nw.length;$('rqN').className='pill'+(nw.length?'':' z');$('scN').textContent=SCH.length;
   document.title=(nw.length?'('+nw.length+') ':'')+'لوحة تحكم منصة أعمال الاختبارات';
   $('reqs').innerHTML=REQ.length?`<div class="tw"><table><tr><th>وقت الطلب</th><th>المدرسة</th><th>مدير المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>المدة</th><th></th></tr>
-  ${REQ.map((q,i)=>`<tr><td class="l">${when(q.created)}</td><td class="r">${esc(q.school||'—')}</td><td class="r">${esc(q.principal||'—')}</td><td class="l">${esc(q.mno)}</td><td class="l">${esc(q.email)}</td><td class="l">${esc(q.mobile)}</td>
-   ${q.status==='new'?`<td><select id="rd${i}">${durOpts()}</select></td><td style="white-space:nowrap"><button class="btn sm" onclick="approve(${i},this)">اعتماد وإصدار الكود</button> <button class="btn dan sm" onclick="reject(${i},this)">رفض</button></td>`
+  ${REQ.map((q,i)=>`<tr><td class="l">${when(q.created)}</td>${isLink(q)?(()=>{const o=linkOf(q),m=o&&[o.mobile,o.omobile].some(x=>dig(x)&&dig(x)===dig(q.mobile));return `<td class="r" colspan="2"><span class="pill">طلب ربط جهاز</span> ${o?'بمدرسة: <b>'+esc(o.name||'—')+'</b> <span style="color:'+(m?'#0b6b52':'#b3261e')+'">'+(m?'(الجوال مطابق)':'(⚠ الجوال غير مطابق)')+'</span>':'<span style="color:#b3261e">⚠ لا توجد مدرسة بهذا الرقم الوزاري</span>'}</td>`})():`<td class="r">${esc(q.school||'—')}</td><td class="r">${esc(q.principal||'—')}</td>`}<td class="l">${esc(q.mno)}</td><td class="l">${esc(q.email)}</td><td class="l">${esc(q.mobile)}</td>
+   ${q.status==='new'?`<td>${isLink(q)?'—':`<select id="rd${i}">${durOpts()}</select>`}</td><td style="white-space:nowrap"><button class="btn sm" onclick="approve(${i},this)">${isLink(q)?'ربط بالكود الحالي':'اعتماد وإصدار الكود'}</button> <button class="btn dan sm" onclick="reject(${i},this)">رفض</button></td>`
     :`<td class="st ${q.status==='approved'?'ok':'off'}">${q.status==='approved'?'معتمد':'مرفوض'}</td><td><button class="btn sec sm" onclick="delReq(${i},this)">إزالة من القائمة</button></td>`}</tr>`).join('')}</table></div>`:'<p class="hint">لا توجد طلبات.</p>';
   const t=today();
   $('list').innerHTML=SCH.length?`<div class="tw"><table><tr><th>م</th><th>المدرسة</th><th>مدير المدرسة</th><th>الرقم الوزاري</th><th>البريد</th><th>الجوال</th><th>كود التفعيل</th><th>ينتهي في</th><th>الحالة</th><th>تمديد / مدة جديدة</th><th></th></tr>
