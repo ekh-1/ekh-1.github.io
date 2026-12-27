@@ -255,8 +255,21 @@ b.cyn{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden}.p
 .page table.pt.grd td.gx{background:#dcdcdc}.page table.pt.grd .gs{border-top:1px dotted #000}.page table.pt.grd .gs span{color:#000}
 .page .ht b,.page .ih1,.page.qa .qtl{color:#04352c;border-color:#04352c}
 .page table.pt.qt th{background:#00c2c4}
+.pr-only{display:none}.fc-all{display:none}
+.fcols{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-end;margin:6px 0 10px}
+.fcc{width:132px;text-align:center}.fcb{border:1px solid #9fb3ad;border-top:0;border-radius:0 0 8px 8px;overflow:hidden}
+.fcs{position:relative;height:46px;border-top:1px solid #9fb3ad;background:#eef2f1;overflow:hidden}
+.fcf{position:absolute;bottom:0;left:0;right:0}.fcf.f{background:#0f6b5c}.fcf.p{background:#bfe0d7}
+.fct{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.3;color:#10302a;font-size:12px}.fct.f{color:#fff}.fct small{font-size:11px;opacity:.85}
+.fcn{margin-top:8px;font-weight:800;font-size:14px}.fcm{font-size:12px;color:var(--mut)}
+html.dark .fcs{background:#263234;border-color:#3d4b49}html.dark .fcb{border-color:#3d4b49}html.dark .fcf.p{background:#1d4a42}html.dark .fct{color:#e3ebe8}
+.fcs,.fcf,.fct{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @page{size:A4;margin:10mm}
 @media print{
+  .pr-only{display:block;margin-bottom:6px;font-size:12pt}.fpm-all .fc-all{display:block}.fpm-all .fc-screen{display:none}.fcday{break-inside:avoid;margin-bottom:10px}.fcday h3{margin:6px 0}
+  .card{border:0!important;box-shadow:none!important;background:none!important}
+  #toast{display:none!important}.scroll{max-height:none!important;overflow:visible!important}.fc-screen,.fcols,.fcc{break-inside:avoid}.fc-screen{break-before:auto}
+  #main thead{display:table-header-group}#main tr{break-inside:avoid}
   body{background:#fff}
   .noprint,header.top,nav{display:none!important}
   main{border:0!important;background:none!important;margin:0!important}
@@ -984,7 +997,7 @@ const FILT={com:['door','labels','roll','delivery'],grade:['seats','labels','del
 let _pdoc='';
 // اسم ملف PDF عند الحفظ = اسم النموذج المطبوع (المتصفح يأخذه من عنوان الصفحة أثناء الطباعة)
 let _t0='';
-addEventListener('beforeprint',()=>{if(tab==='print'&&DOCS[P.doc]){_t0=document.title;document.title=String(DOCS[P.doc]).replace(/[\\\/:*?"<>|]+/g,'-').trim()}});
+addEventListener('beforeprint',()=>{const nm=tab==='print'?DOCS[P.doc]:tab==='follow'?'متابعة مسار أوراق الإجابة':'';if(nm){_t0=document.title;document.title=String(nm).replace(/[\\\/:*?"<>|]+/g,'-').trim()}});
 addEventListener('afterprint',()=>{if(_t0){document.title=_t0;_t0=''}});
 function rPrint(){
   // كشف التسليم يُملأ من جدول الاختبارات (المادة واليوم والتاريخ والفترة) تلقائياً: الافتراضي «كل الأيام»
@@ -1780,6 +1793,22 @@ const examinees=(did,c)=>inCom(c.id).filter(s=>hasEx(did,s.gradeId));
 function togAbs(did,sid){const o=S.absent[did]=S.absent[did]||{};if(o[sid])delete o[sid];else o[sid]=1;render()}
 function togTrack(did,gid,k){const o=S.track[did]=S.track[did]||{},t=o[gid]=o[gid]||{};t[k]=!t[k];render()}
 const TRK=[['c','صُحّحت'],['r','رُوجعت'],['s','رُصدت'],['m','طوبقت'],['k','استُلمت وحُفظت']];
+let fpm='day',_fdk=false;
+// إنجاز مواد اليوم: عمود لكل مادة من خمسة أقسام (خطوات المسار) يمتلئ كل قسم بقدر ما اكتمل في صفوف المادة
+function fcData(x){const m=new Map();usedGrades().filter(g=>hasEx(x.id,g.id)).forEach(g=>{const sb=ex(x.id,g.id).subj,t=(S.track[x.id]||{})[g.id]||{};if(!m.has(sb))m.set(sb,{n:0,v:TRK.map(()=>0)});const o=m.get(sb);o.n++;TRK.forEach(([k],i)=>{if(t[k])o.v[i]++})});return [...m]}
+function fcCols(x){
+  const a=fcData(x);if(!a.length)return '<p class="hint">لا توجد مواد في هذا اليوم.</p>';
+  return `<div class="fcols">${a.map(([sb,o])=>{
+    const secs=TRK.map(([,n],i)=>{const v=o.v[i],full=v===o.n,pc=Math.round(v*100/o.n);
+      return `<div class="fcs"><div class="fcf ${full?'f':'p'}" style="height:${pc}%"></div><div class="fct ${full?'f':''}"><b>${n}</b><small>${v}/${o.n}</small></div></div>`}).reverse().join('');
+    const dn=Math.round(o.v.reduce((q,w)=>q+w,0)*100/(o.n*TRK.length));
+    return `<div class="fcc"><div class="fcb">${secs}</div><div class="fcn">${esc(sb)}</div><div class="fcm">${o.n===1?'صف واحد':o.n===2?'صفان':o.n+(o.n<11?' صفوف':' صفًا')} · ${dn}%</div></div>`}).join('')}</div>`;
+}
+function printFollow(){
+  $('main').classList.toggle('fpm-all',fpm==='all');
+  _fdk=document.documentElement.classList.contains('dark');document.documentElement.classList.remove('dark');window.print();
+}
+addEventListener('afterprint',()=>{if(_fdk){document.documentElement.classList.add('dark');_fdk=false}});
 function rFollow(){
   const d=pickDay();
   if(!d){$('main').innerHTML='<div class="card"><h2>الغياب والمتابعة</h2><p class="hint">أضف أيام الاختبار ومواده من تبويب «جدول الاختبارات» أولاً.</p></div>';return}
@@ -1791,18 +1820,22 @@ function rFollow(){
     return `<tr><td>${esc(dayLbl(x))}</td><td>${esc(g.name)}</td><td>${esc(ex(x.id,g.id).subj)}</td><td>${esc(r.c||'')}</td>
      ${TRK.map(([k])=>`<td class="${t[k]?'tk on':'tk'}" onclick="togTrack('${x.id}','${g.id}','${k}')">${t[k]?'✔':''}</td>`).join('')}</tr>`}).join('')).join('');
   $('main').innerHTML=`
-  <div class="card"><h2>اليوم</h2>${dayPills()}</div>
-  <div class="card"><h2>تسجيل الغياب — ${esc(dayLbl(d))}</h2>
+  <div class="card noprint"><h2>اليوم</h2>${dayPills()}</div>
+  <div class="card noprint"><h2>تسجيل الغياب — ${esc(dayLbl(d))}</h2>
    <p class="hint">اضغط على اسم الطالب الغائب. تُعبأ أعداد الحضور والغياب في كشف «استلام لجنة التحكم والضبط» وفي كشف الغياب اليومي ومحاضر الغياب.</p>
    <div class="bar">${coms.map(x=>{const a=examinees(d.id,x).filter(s=>isAbs(d.id,s.id)).length;return `<button class="btn ${x.id===curCom?'':'sec'} sm" onclick="curCom='${x.id}';render()">${esc(x.name)}${a?` <b>(${a})</b>`:''}</button>`}).join('')}
     <span class="sp"></span>${rec?'<span class="ok">غياب هذا اليوم مسجَّل</span>':`<button class="btn sec" onclick="S.absent['${d.id}']={};render()">اعتماد: لا غياب في هذا اليوم</button>`}</div>
    ${c?`<div class="absg">${list.map(s=>`<button class="ab ${isAbs(d.id,s.id)?'x':''}" onclick="togAbs('${d.id}','${s.id}')"><b>${s.seat??''}</b> ${esc(s.name)}<small>${esc(gOf(s.gradeId).short)}${isAbs(d.id,s.id)?' — غائب':''}</small></button>`).join('')}</div>
    <p style="margin-top:12px">المسجلون: <b>${list.length}</b> — الحضور: <b class="ok">${list.filter(s=>!isAbs(d.id,s.id)).length}</b> — الغياب: <b class="bad">${list.filter(s=>isAbs(d.id,s.id)).length}</b></p>`:'<p class="hint">لا توجد لجان فيها اختبار هذا اليوم.</p>'}
   </div>
-  <div class="card"><h2>متابعة مسار أوراق الإجابة <span class="pill">${total?Math.round(done*100/total):0}% مكتمل</span></h2>
-   <p class="hint">اضغط الخانة عند اكتمال الخطوة.</p>
+  <div class="card"><div class="pr-only"><b>${esc(S.school.name||'')}</b> — ${esc(examLine())}</div><h2>متابعة مسار أوراق الإجابة <span class="pill">${total?Math.round(done*100/total):0}% مكتمل</span></h2>
+   <div class="bar noprint"><span class="hint" style="margin:0">اضغط الخانة عند اكتمال الخطوة.</span><span class="sp"></span>
+    <select onchange="fpm=this.value" style="width:auto"><option value="day" ${fpm==='day'?'selected':''}>طباعة: اليوم المحدد</option><option value="all" ${fpm==='all'?'selected':''}>طباعة: كل الأيام</option></select>
+    <button class="btn" onclick="printFollow()">طباعة الشاشة</button></div>
    <div class="scroll"><table class="t"><thead><tr><th>اليوم</th><th>الصف</th><th>المادة</th><th>المصحح</th>${TRK.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="9" style="padding:18px;color:var(--mut)">لا توجد مواد في جدول الاختبارات</td></tr>'}</tbody></table></div>
-  </div>`;
+  </div>
+  <div class="card fc-screen"><h2>إنجاز مواد اليوم — ${esc(dayLbl(d))}</h2>${fcCols(d)}<p class="hint">يمتلئ العمود من الأسفل إلى الأعلى. يكتمل القسم (بالأخضر) عند اكتمال الخطوة في كل صفوف المادة، ويمتلئ جزئياً بقدر المكتمل منها.</p></div>
+  <div class="card fc-all"><h2>إنجاز مواد كل الأيام</h2>${S.days.map(x=>`<div class="fcday"><h3>${esc(dayLbl(x))}</h3>${fcCols(x)}</div>`).join('')}</div>`;
 }
 
 /* ================= إضافات تبويب بيانات المدرسة ================= */
@@ -2407,7 +2440,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.95';
+const APP_VERSION='1.0.96';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
