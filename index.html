@@ -268,7 +268,7 @@ html.dark .fcs{background:#263234;border-color:#3d4b49}html.dark .fcb{border-col
 @media print{
   .pr-only{display:block;margin-bottom:6px;font-size:12pt}.fcday{break-inside:avoid;margin-bottom:10px}.fcday h3{margin:6px 0}
   .card{border:0!important;box-shadow:none!important;background:none!important}
-  #toast{display:none!important}.scroll{max-height:none!important;overflow:visible!important}.fc-screen,.fcols,.fcc{break-inside:avoid}.fc-screen{break-before:auto}
+  #toast{display:none!important}.scroll{max-height:none!important;overflow:visible!important}.fc-screen,.fcols,.fcc{break-inside:avoid}.fc-screen{break-before:page}.fc-tbl{overflow:visible!important}
   #main thead{display:table-header-group}#main tr{break-inside:avoid}
   body{background:#fff}
   .noprint,header.top,nav{display:none!important}
@@ -1813,9 +1813,14 @@ function fcCols(x){
     return `<div class="fcc"><div class="fcb">${secs}</div><div class="fcn">${esc(o.sb)}</div><div class="fcm">${esc(o.g)}</div></div>`}).join('')}</div>`;
 }
 function printFollow(){
+  // أفقي، وجدول المتابعة كاملاً في صفحة واحدة (يُصغَّر بالقدر اللازم)، ثم الرسم في صفحة تليه
+  let st=$('fpstyle');if(!st){st=document.createElement('style');st.id='fpstyle';document.head.appendChild(st)}
+  st.textContent='@page{size:A4 landscape;margin:8mm}';
+  const tb=document.querySelector('.fc-tbl'),W=281*3.7795,H=(194-20)*3.7795;
+  if(tb){tb.style.zoom=1;const sc=Math.min(1,W/tb.scrollWidth,H/tb.scrollHeight);tb.style.zoom=Math.max(.3,sc*.98);tb.dataset.z=1}
   _fdk=document.documentElement.classList.contains('dark');document.documentElement.classList.remove('dark');window.print();
 }
-addEventListener('afterprint',()=>{if(_fdk){document.documentElement.classList.add('dark');_fdk=false}});
+addEventListener('afterprint',()=>{const z=document.querySelector('.fc-tbl');if(z&&z.dataset.z){z.style.zoom='';delete z.dataset.z}const fs=$('fpstyle');if(fs)fs.textContent='';if(_fdk){document.documentElement.classList.add('dark');_fdk=false}});
 function rFollow(){
   const d=pickDay();
   if(!d){$('main').innerHTML='<div class="card"><h2>الغياب والمتابعة</h2><p class="hint">أضف أيام الاختبار ومواده من تبويب «جدول الاختبارات» أولاً.</p></div>';return}
@@ -1824,7 +1829,7 @@ function rFollow(){
   let done=0,total=0;
   const rows=S.days.map(x=>usedGrades().filter(g=>hasEx(x.id,g.id)).map(g=>{
     const t=(S.track[x.id]||{})[g.id]||{},r=(S.grading[x.id]||{})[g.id]||{};total+=TRK.length;done+=TRK.filter(([k])=>t[k]).length;
-    return `<tr><td>${esc(dayLbl(x))}</td><td>${esc(g.name)}</td><td>${esc(ex(x.id,g.id).subj)}</td><td>${esc(r.c||'')}</td>
+    return `<tr><td>${esc(dayLbl(x))}</td><td>${esc(g.name)}</td><td>${esc(ex(x.id,g.id).subj)}</td><td>${esc(r.c||'')}</td><td>${esc(r.r||'')}</td>
      ${TRK.map(([k],ki)=>`<td class="${t[k]?'tk on':(ki>0&&!t[TRK[ki-1][0]])?'tk lk':'tk'}" onclick="togTrack('${x.id}','${g.id}','${k}')">${t[k]?'✔':''}</td>`).join('')}</tr>`}).join('')).join('');
   $('main').innerHTML=`
   <div class="card noprint"><h2>اليوم</h2>${dayPills()}</div>
@@ -1839,7 +1844,7 @@ function rFollow(){
    <div class="bar noprint"><span class="hint" style="margin:0">اضغط الخانة عند اكتمال الخطوة.</span><span class="sp"></span>
 
     <button class="btn" onclick="printFollow()">طباعة الشاشة</button></div>
-   <div class="scroll"><table class="t"><thead><tr><th>اليوم</th><th>الصف</th><th>المادة</th><th>المصحح</th>${TRK.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="9" style="padding:18px;color:var(--mut)">لا توجد مواد في جدول الاختبارات</td></tr>'}</tbody></table></div>
+   <div class="scroll fc-tbl"><table class="t"><thead><tr><th>اليوم</th><th>الصف</th><th>المادة</th><th>المصحح</th><th>المراجع</th>${TRK.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="10" style="padding:18px;color:var(--mut)">لا توجد مواد في جدول الاختبارات</td></tr>'}</tbody></table></div>
   </div>
   ${(()=>{const ds=fcDays(),sel=fcSel==='all'?null:ds.find(x=>x.id===fcSel);if(fcSel!=='all'&&!sel)fcSel='all';
    const body=sel?fcCols(sel):ds.map(x=>`<div class="fcday"><h3>${esc(dayLbl(x))}</h3>${fcCols(x)}</div>`).join('');
@@ -2450,7 +2455,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.101';
+const APP_VERSION='1.0.102';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
