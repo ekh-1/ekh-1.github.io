@@ -153,7 +153,13 @@ async function busy(btn,fn){if(btn)btn.disabled=true;try{await fn()}catch(e){toa
 function approve(i,btn){
   const q=REQ[i],exp=addMonths(+$('rd'+i).value);
   if(!okMno(q.mno)||!okMail(q.email)||!okMob(q.mobile)){toast('بيانات الطلب غير مكتملة — ارفضه أو أضف المدرسة يدوياً');return}
-  const old=SCH.find(s=>s.mno===q.mno);if(old&&!confirm('الرقم الوزاري '+q.mno+' مشترك سابقاً باسم «'+(old.name||'—')+'». إصدار كود إضافي له؟'))return;
+  const old=SCH.find(s=>s.mno===q.mno);
+  // مدرسة مشتركة سابقاً تسجّل من جهاز آخر بالبيانات نفسها: يُربط الجهاز الجديد بكودها الحالي بدل إصدار كود جديد
+  if(old&&old.code&&dig(q.mno)===dig(old.omno)&&mail(q.email)===mail(old.oemail)&&dig(q.mobile)===dig(old.omobile)){
+    if(confirm('هذه المدرسة «'+(old.name||'—')+'» مشتركة سابقاً وبياناتها مطابقة تماماً، فالطلب غالباً من جهاز آخر.\n\nموافق = تفعيل الجهاز الجديد بكودها الحالي نفسه (بدون كود جديد).\nإلغاء = متابعة لخيارات أخرى.')){
+      busy(btn,async()=>{await patch('requests/'+q.id,{status:'approved',code:old.code});q.status='approved';q.code=old.code;render();toast('رُبط الجهاز الجديد بالكود الحالي للمدرسة — يتفعّل تلقائياً')});return}
+  }
+  if(old&&!confirm('الرقم الوزاري '+q.mno+' مشترك سابقاً باسم «'+(old.name||'—')+'». إصدار كود إضافي له؟'))return;
   busy(btn,async()=>{const s=await issue({name:q.school,principal:q.principal,mno:q.mno,email:q.email,mobile:q.mobile},exp,q.id);await patch('requests/'+q.id,{status:'approved',code:s.code});q.status='approved';q.code=s.code;render();toast('اعتُمد الطلب وصدر الكود — يتفعّل عند المدرسة تلقائياً')});
 }
 function reject(i,btn){if(!confirm('رفض طلب «'+(REQ[i].school||REQ[i].mno)+'»؟'))return;busy(btn,async()=>{await patch('requests/'+REQ[i].id,{status:'rejected'});REQ[i].status='rejected';render()})}
