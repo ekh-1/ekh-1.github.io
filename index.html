@@ -255,7 +255,7 @@ b.cyn{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden}.p
 .page table.pt.grd td.gx{background:#dcdcdc}.page table.pt.grd .gs{border-top:1px dotted #000}.page table.pt.grd .gs span{color:#000}
 .page .ht b,.page .ih1,.page.qa .qtl{color:#04352c;border-color:#04352c}
 .page table.pt.qt th{background:#00c2c4}
-.pr-only{display:none}
+.pr-only{display:none}.t tr.dsep>td{border-top:2.5px solid #111!important;box-shadow:inset 0 2px 0 #111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .fcols{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:flex-start;margin:6px 0 10px}
 .fcc{width:104px;text-align:center}.fcb{border:1px solid #9fb3ad;border-top:0;border-radius:0 0 8px 8px;overflow:hidden}
 .fcs{position:relative;height:46px;flex:none;box-sizing:border-box;border-top:1px solid #9fb3ad;background:#eef2f1;overflow:hidden}
@@ -1827,9 +1827,11 @@ function rFollow(){
   const coms=activeComs(d.id);if(!coms.some(c=>c.id===curCom))curCom=coms[0]?coms[0].id:'';
   const c=cOf(curCom),list=c?examinees(d.id,c):[],rec=!!S.absent[d.id];
   let done=0,total=0;
+  let lastD=null;
   const rows=S.days.map(x=>usedGrades().filter(g=>hasEx(x.id,g.id)).map(g=>{
     const t=(S.track[x.id]||{})[g.id]||{},r=(S.grading[x.id]||{})[g.id]||{};total+=TRK.length;done+=TRK.filter(([k])=>t[k]).length;
-    return `<tr><td>${esc(dayLbl(x))}</td><td>${esc(g.name)}</td><td>${esc(ex(x.id,g.id).subj)}</td><td>${esc(r.c||'')}</td><td>${esc(r.r||'')}</td>
+    const dl=dayLbl(x),sep=lastD!==null&&lastD!==dl;lastD=dl;
+    return `<tr${sep?' class="dsep"':''}><td>${esc(dl)}</td><td>${esc(g.name)}</td><td>${esc(ex(x.id,g.id).subj)}</td><td>${esc(r.c||'')}</td><td>${esc(r.r||'')}</td>
      ${TRK.map(([k],ki)=>`<td class="${t[k]?'tk on':(ki>0&&!t[TRK[ki-1][0]])?'tk lk':'tk'}" onclick="togTrack('${x.id}','${g.id}','${k}')">${t[k]?'✔':''}</td>`).join('')}</tr>`}).join('')).join('');
   $('main').innerHTML=`
   <div class="card noprint"><h2>اليوم</h2>${dayPills()}</div>
@@ -2455,7 +2457,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.102';
+const APP_VERSION='1.0.103';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
