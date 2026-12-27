@@ -267,6 +267,13 @@ html.dark .fcs{background:#263234;border-color:#3d4b49}html.dark .fcb{border-col
 @page{size:A4;margin:10mm}
 @media print{
   .pr-only{display:block;margin-bottom:6px;font-size:12pt}.fcday{break-inside:avoid;margin-bottom:10px}.fcday h3{margin:6px 0}
+  /* الطباعة: كل مواد اليوم في صف واحد، ويومان في الصفحة */
+  .fcols{flex-wrap:nowrap!important;gap:5px!important;justify-content:flex-start!important;margin:2px 0 4px}
+  .fcc{flex:1 1 0!important;width:auto!important;min-width:0;max-width:105px}
+  .fcs{height:30px!important}.fct{font-size:9.5px!important}.fct b{font-weight:700}
+  .fcn{font-size:10.5px!important;min-height:2.4em!important;margin-top:4px!important}.fcm{font-size:9.5px!important;min-height:2.4em!important}
+  .fcday{margin-bottom:6px;padding-bottom:4px}.fcday h3{font-size:12pt;margin:2px 0 4px}
+  .fcday.pb{break-after:page}.fc-screen h2{margin:0 0 4px}.fc-screen .hint{display:none}
   .card{border:0!important;box-shadow:none!important;background:none!important}
   #toast{display:none!important}.scroll{max-height:none!important;overflow:visible!important}.fc-screen,.fcols,.fcc{break-inside:avoid}.fc-screen{break-before:page}.fc-tbl{overflow:visible!important}
   #main thead{display:table-header-group}#main tr{break-inside:avoid}
@@ -1816,8 +1823,8 @@ function printFollow(){
   // أفقي، وجدول المتابعة كاملاً في صفحة واحدة (يُصغَّر بالقدر اللازم)، ثم الرسم في صفحة تليه
   let st=$('fpstyle');if(!st){st=document.createElement('style');st.id='fpstyle';document.head.appendChild(st)}
   st.textContent='@page{size:A4 landscape;margin:8mm}';
-  const tb=document.querySelector('.fc-tbl'),W=281*3.7795,H=(194-20)*3.7795;
-  if(tb){tb.style.zoom=1;const sc=Math.min(1,W/tb.scrollWidth,H/tb.scrollHeight);tb.style.zoom=Math.max(.3,sc*.98);tb.dataset.z=1}
+  const tb=document.querySelector('.fc-tbl'),W=281*3.7795,H=(194-30)*3.7795;
+  if(tb){tb.style.zoom=1;const sc=Math.min(1,W/tb.scrollWidth,H/tb.scrollHeight);tb.style.zoom=Math.max(.3,sc*.97);tb.dataset.z=1}
   _fdk=document.documentElement.classList.contains('dark');document.documentElement.classList.remove('dark');window.print();
 }
 addEventListener('afterprint',()=>{const z=document.querySelector('.fc-tbl');if(z&&z.dataset.z){z.style.zoom='';delete z.dataset.z}const fs=$('fpstyle');if(fs)fs.textContent='';if(_fdk){document.documentElement.classList.add('dark');_fdk=false}});
@@ -1849,7 +1856,7 @@ function rFollow(){
    <div class="scroll fc-tbl"><table class="t"><thead><tr><th>اليوم</th><th>الصف</th><th>المادة</th><th>المصحح</th><th>المراجع</th>${TRK.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="10" style="padding:18px;color:var(--mut)">لا توجد مواد في جدول الاختبارات</td></tr>'}</tbody></table></div>
   </div>
   ${(()=>{const ds=fcDays(),sel=fcSel==='all'?null:ds.find(x=>x.id===fcSel);if(fcSel!=='all'&&!sel)fcSel='all';
-   const body=sel?fcCols(sel):ds.map(x=>`<div class="fcday"><h3>${esc(dayLbl(x))}</h3>${fcCols(x)}</div>`).join('');
+   const body=sel?fcCols(sel):ds.map((x,i)=>`<div class="fcday${i%2?' pb':''}"><h3>${esc(dayLbl(x))}</h3>${fcCols(x)}</div>`).join('');
    return `<div class="card fc-screen"><h2>إنجاز المواد — ${sel?esc(dayLbl(sel)):'كل أيام الاختبار'}</h2>
    <div class="bar noprint"><label class="hint" style="margin:0">اليوم المعروض</label><select onchange="fcSel=this.value;render()" style="width:auto"><option value="all" ${fcSel==='all'?'selected':''}>الكل</option>${ds.map(x=>`<option value="${x.id}" ${fcSel===x.id?'selected':''}>${esc(dayLbl(x))}</option>`).join('')}</select></div>
    ${body}<p class="hint">لكل مادة في اليوم (ولكل صف) عمود مستقل من أول خطوة (أسفل) إلى آخرها (أعلى)، ويمتلئ كل قسم بالأخضر عند اكتماله. والطباعة تخرج ما هو معروض.</p></div>`})()}`;
@@ -2457,7 +2464,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.103';
+const APP_VERSION='1.0.104';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
