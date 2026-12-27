@@ -273,7 +273,10 @@ html.dark .fcs{background:#263234;border-color:#3d4b49}html.dark .fcb{border-col
   .fcs{height:30px!important}.fct{font-size:9.5px!important}.fct b{font-weight:700}
   .fcn{font-size:10.5px!important;min-height:2.4em!important;margin-top:4px!important}.fcm{font-size:9.5px!important;min-height:2.4em!important}
   .fcday{margin-bottom:6px;padding-bottom:4px}.fcday h3{font-size:12pt;margin:2px 0 4px}
-  .fcday.pb{break-after:page}.fc-screen h2{margin:0 0 4px}.fc-screen .hint{display:none}
+  .fcday.pb{break-after:page}
+  .page.pr-only,.page.pr-only:not(:last-child){break-after:auto!important;break-inside:avoid;margin-bottom:4px}.pr-only .hd{margin-bottom:2px}.pr-only .ht{margin:3px 0 5px}
+  .fc-tbl table.t th{background:#0b5247!important;color:#fff!important;font-size:15pt;font-weight:800;padding:5px 4px;border-color:#0b5247!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .fc-tbl table.t td{border-color:#9aa8a4}.fc-screen h2{margin:0 0 4px}.fc-screen .hint{display:none}
   .card{border:0!important;box-shadow:none!important;background:none!important}
   #toast{display:none!important}.scroll{max-height:none!important;overflow:visible!important}.fc-screen,.fcols,.fcc{break-inside:avoid}.fc-screen{break-before:page}.fc-tbl{overflow:visible!important}
   #main thead{display:table-header-group}#main tr{break-inside:avoid}
@@ -1823,7 +1826,7 @@ function printFollow(){
   // أفقي، وجدول المتابعة كاملاً في صفحة واحدة (يُصغَّر بالقدر اللازم)، ثم الرسم في صفحة تليه
   let st=$('fpstyle');if(!st){st=document.createElement('style');st.id='fpstyle';document.head.appendChild(st)}
   st.textContent='@page{size:A4 landscape;margin:8mm}';
-  const tb=document.querySelector('.fc-tbl'),W=281*3.7795,H=(194-30)*3.7795;
+  const tb=document.querySelector('.fc-tbl'),W=281*3.7795,H=(194-66)*3.7795;
   if(tb){tb.style.zoom=1;const sc=Math.min(1,W/tb.scrollWidth,H/tb.scrollHeight);tb.style.zoom=Math.max(.3,sc*.97);tb.dataset.z=1}
   _fdk=document.documentElement.classList.contains('dark');document.documentElement.classList.remove('dark');window.print();
 }
@@ -1849,7 +1852,7 @@ function rFollow(){
    ${c?`<div class="absg">${list.map(s=>`<button class="ab ${isAbs(d.id,s.id)?'x':''}" onclick="togAbs('${d.id}','${s.id}')"><b>${s.seat??''}</b> ${esc(s.name)}<small>${esc(gOf(s.gradeId).short)}${isAbs(d.id,s.id)?' — غائب':''}</small></button>`).join('')}</div>
    <p style="margin-top:12px">المسجلون: <b>${list.length}</b> — الحضور: <b class="ok">${list.filter(s=>!isAbs(d.id,s.id)).length}</b> — الغياب: <b class="bad">${list.filter(s=>isAbs(d.id,s.id)).length}</b></p>`:'<p class="hint">لا توجد لجان فيها اختبار هذا اليوم.</p>'}
   </div>
-  <div class="card"><div class="pr-only"><b>${esc(S.school.name||'')}</b> — ${esc(examLine())}</div><h2>متابعة مسار أوراق الإجابة <span class="pill">${total?Math.round(done*100/total):0}% مكتمل</span></h2>
+  <div class="card"><div class="pr-only page land">${head('متابعة مسار أوراق الإجابة',esc(examLine()))}</div><h2 class="noprint">متابعة مسار أوراق الإجابة <span class="pill">${total?Math.round(done*100/total):0}% مكتمل</span></h2>
    <div class="bar noprint"><span class="hint" style="margin:0">اضغط الخانة عند اكتمال الخطوة.</span><span class="sp"></span>
 
     <button class="btn" onclick="printFollow()">طباعة الشاشة</button></div>
@@ -2464,7 +2467,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.104';
+const APP_VERSION='1.0.105';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
