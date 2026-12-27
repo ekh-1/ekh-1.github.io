@@ -256,12 +256,12 @@ b.cyn{display:block;width:0;min-width:100%;white-space:nowrap;overflow:hidden}.p
 .page .ht b,.page .ih1,.page.qa .qtl{color:#04352c;border-color:#04352c}
 .page table.pt.qt th{background:#00c2c4}
 .pr-only{display:none}.fc-all{display:none}
-.fcols{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;align-items:flex-end;margin:6px 0 10px}
-.fcc{width:132px;text-align:center}.fcb{border:1px solid #9fb3ad;border-top:0;border-radius:0 0 8px 8px;overflow:hidden}
+.fcols{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:flex-end;margin:6px 0 10px}
+.fcc{width:104px;text-align:center}.fcb{border:1px solid #9fb3ad;border-top:0;border-radius:0 0 8px 8px;overflow:hidden}
 .fcs{position:relative;height:46px;border-top:1px solid #9fb3ad;background:#eef2f1;overflow:hidden}
 .fcf{position:absolute;bottom:0;left:0;right:0}.fcf.f{background:#0f6b5c}.fcf.p{background:#7dc3b0}
 .fct{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.3;color:#10302a;font-size:12px}.fct.f{color:#fff}.fct small{font-size:11px;opacity:.85}
-.fcn{margin-top:8px;font-weight:800;font-size:14px}.fcm{font-size:12px;color:var(--mut)}
+.fcn{margin-top:8px;font-weight:800;font-size:13px}.fcm{font-size:12px;color:var(--mut)}
 html.dark .fcs{background:#263234;border-color:#3d4b49}html.dark .fcb{border-color:#3d4b49}html.dark .fcf.p{background:#2d7a68}html.dark .fct{color:#e3ebe8}
 .fcs,.fcf,.fct{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @page{size:A4;margin:10mm}
@@ -1803,14 +1803,14 @@ let fpm='day',_fdk=false;
 // إنجاز مواد اليوم: عمود لكل مادة من خمسة أقسام (خطوات المسار) يمتلئ كل قسم بقدر ما اكتمل في صفوف المادة
 const fcGroup=x=>S.days.filter(y=>y.id===x.id||(x.date&&y.date===x.date));
 const fcDays=()=>S.days.filter((x,i)=>!x.date||S.days.findIndex(y=>y.date===x.date)===i);
-function fcData(x){const m=new Map();fcGroup(x).forEach(y=>usedGrades().filter(g=>hasEx(y.id,g.id)).forEach(g=>{const sb=ex(y.id,g.id).subj,t=(S.track[y.id]||{})[g.id]||{};if(!m.has(sb))m.set(sb,{n:0,v:TRK.map(()=>0)});const o=m.get(sb);o.n++;TRK.forEach(([k],i)=>{if(t[k])o.v[i]++})}));return [...m]}
+function fcData(x){const out=[],ord=[];fcGroup(x).forEach(y=>usedGrades().filter(g=>hasEx(y.id,g.id)).forEach(g=>{const sb=ex(y.id,g.id).subj;if(!ord.includes(sb))ord.push(sb);out.push({sb,g:g.name,t:(S.track[y.id]||{})[g.id]||{}})}));return out.sort((a,b)=>ord.indexOf(a.sb)-ord.indexOf(b.sb))}
+// لكل مادة في اليوم (ولكل صف) عمود مستقل من أول خطوة إلى آخرها، يمتلئ كل قسم عند اكتماله
 function fcCols(x){
   const a=fcData(x);if(!a.length)return '<p class="hint">لا توجد مواد في هذا اليوم.</p>';
-  return `<div class="fcols">${a.map(([sb,o])=>{
-    const secs=TRK.map(([,n],i)=>{const v=o.v[i],full=v===o.n,pc=Math.round(v*100/o.n);
-      return `<div class="fcs"><div class="fcf ${full?'f':v?'p':''}" style="height:${v?100:0}%"></div><div class="fct ${full?'f':''}"><b>${n}</b><small>${v}/${o.n}</small></div></div>`}).reverse().join('');
-    const dn=Math.round(o.v.reduce((q,w)=>q+w,0)*100/(o.n*TRK.length));
-    return `<div class="fcc"><div class="fcb">${secs}</div><div class="fcn">${esc(sb)}</div><div class="fcm">${o.n===1?'صف واحد':o.n===2?'صفان':o.n+(o.n<11?' صفوف':' صفًا')} · ${dn}%</div></div>`}).join('')}</div>`;
+  return `<div class="fcols">${a.map(o=>{
+    const secs=TRK.map(([k,n])=>`<div class="fcs"><div class="fcf ${o.t[k]?'f':''}" style="height:${o.t[k]?100:0}%"></div><div class="fct ${o.t[k]?'f':''}"><b>${n}</b></div></div>`).reverse().join('');
+    const dn=TRK.filter(([k])=>o.t[k]).length;
+    return `<div class="fcc"><div class="fcb">${secs}</div><div class="fcn">${esc(o.sb)}</div><div class="fcm">${esc(o.g)} · ${dn}/${TRK.length}</div></div>`}).join('')}</div>`;
 }
 function printFollow(){
   $('main').classList.toggle('fpm-all',fpm==='all');
@@ -1842,7 +1842,7 @@ function rFollow(){
     <button class="btn" onclick="printFollow()">طباعة الشاشة</button></div>
    <div class="scroll"><table class="t"><thead><tr><th>اليوم</th><th>الصف</th><th>المادة</th><th>المصحح</th>${TRK.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="9" style="padding:18px;color:var(--mut)">لا توجد مواد في جدول الاختبارات</td></tr>'}</tbody></table></div>
   </div>
-  <div class="card fc-screen"><h2>إنجاز مواد اليوم — ${esc(dayLbl(d))}</h2>${fcCols(d)}<p class="hint">يمتلئ العمود من الأسفل إلى الأعلى. يكتمل القسم (بالأخضر) عند اكتمال الخطوة في كل صفوف المادة، ويمتلئ جزئياً بقدر المكتمل منها.</p></div>
+  <div class="card fc-screen"><h2>إنجاز مواد اليوم — ${esc(dayLbl(d))}</h2>${fcCols(d)}<p class="hint">لكل مادة في اليوم (ولكل صف) عمود مستقل من أول خطوة (أسفل) إلى آخرها (أعلى)، ويمتلئ كل قسم بالأخضر عند اكتماله.</p></div>
   <div class="card fc-all"><h2>إنجاز مواد كل الأيام</h2>${fcDays().map(x=>`<div class="fcday"><h3>${esc(dayLbl(x))}</h3>${fcCols(x)}</div>`).join('')}</div>`;
 }
 
@@ -2448,7 +2448,7 @@ render();
 <dialog id="fsDlg"></dialog><dialog id="licDlg"></dialog>
 <script>
 /* ================= الإصدار والتحديثات ================= */
-const APP_VERSION='1.0.98';
+const APP_VERSION='1.0.99';
 let NEWV=null;
 const vcmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0};
 const ONLINE_APP=/^https?:$/.test(location.protocol);
